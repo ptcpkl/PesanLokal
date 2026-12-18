@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMap } from 'react-leaflet';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useDragControls } from 'motion/react';
 import {
   LocateFixed, Plus, Minus, Layers, X, Navigation, ExternalLink, Star, Clock, MapPin, ChevronLeft, ChevronRight,
   CornerUpLeft, CornerUpRight, ArrowUp, RotateCcw, Flag, Maximize2, Route as RouteIcon, Car,
@@ -14,7 +14,7 @@ export function MapControls({ onLocate, locating, following, onFitResults, canFi
   const map = useMap();
   const btn = 'w-10 h-10 flex items-center justify-center text-navy-700 hover:bg-blue-50 transition-colors';
   return (
-    <div className="absolute bottom-6 right-4 z-[1000] flex flex-col items-center gap-2">
+    <div className="absolute bottom-[calc(1.5rem+env(safe-area-inset-bottom))] right-4 z-[1000] flex flex-col items-center gap-2">
       {canFit && (
         <button type="button" onClick={onFitResults} className="w-10 h-10 rounded-xl bg-white shadow-lg shadow-navy-900/20 flex items-center justify-center text-navy-700 hover:bg-blue-50 transition-colors" aria-label="Tampilkan semua hasil" title="Tampilkan semua hasil">
           <Maximize2 size={17} />
@@ -24,8 +24,9 @@ export function MapControls({ onLocate, locating, following, onFitResults, canFi
         type="button"
         onClick={onLocate}
         className={`w-10 h-10 rounded-xl shadow-lg shadow-navy-900/20 flex items-center justify-center transition-colors ${following ? 'bg-info text-white' : 'bg-white text-info hover:bg-blue-50'}`}
-        aria-label="Kembali ke lokasi saya"
-        title="Lokasi saya"
+        aria-pressed={following}
+        aria-label={following ? "Hentikan pelacakan lokasi" : "Ikuti lokasi saya"}
+        title={following ? "Hentikan pelacakan lokasi" : "Ikuti lokasi saya"}
       >
         <LocateFixed size={19} className={locating ? 'animate-pulse' : ''} />
       </button>
@@ -139,7 +140,7 @@ export function NavigationOverlay({ route, step, onStep, onExit, progress, messa
 
   return (
     <>
-      <motion.div initial={{ y: -30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="absolute top-3 inset-x-3 md:left-1/2 md:-translate-x-1/2 md:w-[28rem] z-[1250]" role="status" aria-live="polite">
+      <motion.div initial={{ y: -30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="absolute top-[calc(0.75rem+env(safe-area-inset-top))] inset-x-3 md:left-1/2 md:-translate-x-1/2 md:w-[28rem] z-[1250]" role="status" aria-live="polite">
         <div className="bg-success text-white rounded-2xl shadow-xl shadow-navy-900/30 px-4 py-3.5 flex items-center gap-3.5">
           <span className="w-12 h-12 rounded-xl bg-white/15 flex items-center justify-center shrink-0"><Icon size={28} /></span>
           <div className="min-w-0 flex-1">
@@ -154,7 +155,7 @@ export function NavigationOverlay({ route, step, onStep, onExit, progress, messa
         )}
       </motion.div>
 
-      <motion.div initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="absolute bottom-4 inset-x-3 md:left-1/2 md:-translate-x-1/2 md:w-[28rem] z-[1250] bg-white rounded-2xl shadow-xl shadow-navy-900/30 p-3.5">
+      <motion.div initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="absolute bottom-[calc(1rem+env(safe-area-inset-bottom))] inset-x-3 md:left-1/2 md:-translate-x-1/2 md:w-[28rem] z-[1250] bg-white rounded-2xl shadow-xl shadow-navy-900/30 p-3.5">
         {!following && (
           <button type="button" onClick={onResume} className="absolute -top-14 right-0 inline-flex items-center gap-2 rounded-full bg-navy-800 px-4 py-3 text-sm font-semibold text-white shadow-lg">
             <LocateFixed size={16} /> Ikuti lokasi saya
@@ -180,6 +181,7 @@ export function NavigationOverlay({ route, step, onStep, onExit, progress, messa
 
 // kartu pratinjau saat pin diketuk di HP (seperti Google Maps): ringkas, lalu "Detail" atau "Rute"
 export function PlacePreview({ biz, dist, category, onDetail, onRoute, onClose }) {
+  const dragControls = useDragControls();
   const st = openStatus(biz.open_hours, biz.is_open);
   return (
     <motion.div
@@ -188,17 +190,19 @@ export function PlacePreview({ biz, dist, category, onDetail, onRoute, onClose }
       exit={{ y: '110%' }}
       transition={{ type: 'spring', stiffness: 380, damping: 34 }}
       drag="y"
+      dragListener={false}
+      dragControls={dragControls}
       dragConstraints={{ top: 0, bottom: 0 }}
       dragElastic={{ top: 0.1, bottom: 0.6 }}
       onDragEnd={(_, info) => { if (info.offset.y > 80) onClose(); else if (info.offset.y < -60) onDetail(); }}
-      className="md:hidden absolute bottom-3 inset-x-3 z-[1150] bg-white rounded-3xl shadow-2xl shadow-navy-900/30 overflow-hidden"
+      className="md:hidden absolute bottom-[calc(0.75rem+env(safe-area-inset-bottom))] inset-x-3 z-[1150] bg-white rounded-3xl shadow-2xl shadow-navy-900/30 flex flex-col max-h-[calc(100dvh-6rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))]"
       role="dialog"
       aria-label={`Ringkasan ${biz.name}`}
     >
-      <div className="w-10 h-1.5 rounded-full bg-blue-300 mx-auto mt-2" aria-hidden="true" />
-      <button type="button" onClick={onDetail} className="w-full text-left flex gap-3 px-4 pt-2 pb-3">
+      <div onPointerDown={event => dragControls.start(event)} className="shrink-0 touch-none pt-2 pb-1" aria-hidden="true"><div className="mx-auto h-1.5 w-10 rounded-full bg-blue-300" /></div>
+      <button type="button" onClick={onDetail} className="w-full min-h-0 text-left flex gap-3 px-4 pt-2 pb-3 overflow-y-auto overscroll-contain">
         <div className="min-w-0 flex-1">
-          <p className="font-heading font-bold text-base text-navy-800 leading-tight">{biz.name}</p>
+          <p className="font-heading font-bold text-base text-navy-800 leading-tight line-clamp-2 break-words">{biz.name}</p>
           <p className="text-xs text-navy-500 mt-1 flex items-center gap-1 flex-wrap">
             {biz.rating != null && <><span className="text-navy-800 font-semibold">{Number(biz.rating).toFixed(1).replace('.', ',')}</span><Star size={11} className="text-yellow-400 fill-yellow-400" /><span>({biz.reviews ?? 0})</span><span>·</span></>}
             <span>{biz.subcategory ?? category.label}</span>
@@ -209,9 +213,9 @@ export function PlacePreview({ biz, dist, category, onDetail, onRoute, onClose }
           </p>
           <p className="text-xs text-navy-500 mt-1 flex items-center gap-1 truncate"><MapPin size={11} className="shrink-0" /> {fmtDistance(dist)} · {biz.address?.split(',')[0] ?? 'Alamat belum diisi'}</p>
         </div>
-        {(biz.photo || biz.photo_url) && <img src={biz.photo ?? biz.photo_url} alt="" className="w-24 h-24 rounded-2xl object-cover shrink-0" />}
+        {(biz.photo || biz.photo_url) && <img src={biz.photo ?? biz.photo_url} alt="" className="size-16 min-[380px]:size-20 rounded-2xl object-cover shrink-0" />}
       </button>
-      <div className="flex gap-2 px-4 pb-4">
+      <div className="flex shrink-0 gap-2 px-3 pb-3 pt-1">
         <button type="button" onClick={onRoute} className="flex-1 flex items-center justify-center gap-1.5 bg-navy-800 text-blue-50 text-sm font-bold py-2.5 rounded-full"><RouteIcon size={15} /> Rute</button>
         <button type="button" onClick={onDetail} className="flex-1 flex items-center justify-center gap-1.5 border border-blue-300 text-navy-700 text-sm font-bold py-2.5 rounded-full">Lihat detail</button>
         <button type="button" onClick={onClose} className="w-10 flex items-center justify-center rounded-full border border-blue-300 text-navy-500" aria-label="Tutup ringkasan"><X size={16} /></button>
