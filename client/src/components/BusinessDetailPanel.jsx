@@ -171,16 +171,19 @@ export default function BusinessDetailPanel({
 
   // estimasi waktu per moda untuk ikon di tampilan petunjuk arah, seperti Google Maps
   useEffect(() => {
-    if (view !== 'directions') return undefined;
+    if (view !== 'directions' || !hasPreciseLocation || routing || route?.bizId !== biz.id) return undefined;
     const ctrl = new AbortController();
     const to = [biz.latitude, biz.longitude];
+    const active = route.mode === 'motorcycle' ? 'driving' : route.mode;
+    setEstimates({ [active]: route.min, ...(active === 'driving' ? { motorcycle: route.min } : {}) });
     ['driving', 'cycling', 'walking'].forEach((mode) => {
-      fetchRoute(userPos, to, mode, { signal: ctrl.signal })
+      if (mode === active) return;
+      fetchRoute(route.origin ?? userPos, to, mode, { signal: ctrl.signal })
         .then((r) => r && setEstimates((e) => ({ ...e, [mode]: r.min, ...(mode === 'driving' ? { motorcycle: r.min } : {}) })))
         .catch(() => {});
     });
     return () => ctrl.abort();
-  }, [view, biz, userPos]);
+  }, [view, biz, userPos, hasPreciseLocation, routing, route]);
 
   useEffect(() => { onViewChange?.(view); }, [view, onViewChange]);
 
@@ -217,7 +220,7 @@ export default function BusinessDetailPanel({
   const website = biz.website ?? biz.instagram ?? null;
 
   const gmapsPlace = `https://www.google.com/maps/search/?api=1&query=${biz.latitude},${biz.longitude}`;
-  const gmapsDir = `https://www.google.com/maps/dir/?api=1&origin=${userPos[0]},${userPos[1]}&destination=${biz.latitude},${biz.longitude}&travelmode=${googleTravelMode(routeMode)}`;
+  const gmapsDir = `https://www.google.com/maps/dir/?api=1${hasPreciseLocation ? `&origin=${userPos[0]},${userPos[1]}` : ''}&destination=${biz.latitude},${biz.longitude}&travelmode=${googleTravelMode(routeMode)}`;
   const shareUrl = `${window.location.origin}/explore?usaha=${biz.id}`;
   const shareText = `${biz.name}${biz.address ? ` — ${biz.address}` : ''}`;
 
