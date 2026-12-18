@@ -1,3 +1,4 @@
+import { databaseBusy } from './db/busy.js';
 import { users } from './db/schema.js';
 import express from 'express';
 import cors from 'cors';
@@ -51,6 +52,8 @@ app.use((err, req, res, next) => {
   if (err.type === 'entity.parse.failed') return res.status(400).json({ message: 'Data JSON tidak valid' });
   if (err.type === 'entity.too.large') return res.status(413).json({ message: 'Ukuran data melebihi batas' });
 
+  if (databaseBusy(err, res)) return;
+
   // Keep the detailed database diagnostics in server logs only. Never return them
   // to the browser, where they could disclose schema or infrastructure details.
   const dbError = err.cause ?? err;
@@ -69,9 +72,6 @@ app.use((err, req, res, next) => {
     routine: dbError.routine,
   });
 
-  if (code === 'XX000') {
-    console.error('PostgreSQL XX000: periksa DATABASE_URL di environment deployment. Untuk Supabase Shared Session Pooler, host dan username harus disalin persis dari Connect; username biasanya postgres.<PROJECT_REF>.');
-  }
   res.status(500).json({ message: 'Terjadi kesalahan server' });
 });
 

@@ -360,3 +360,46 @@ a[aria-current="location"] {
   box-shadow: 0 3px 0 #f8bf12;
   padding-bottom: 4px;
 }
+
+@layer base {
+  input:is([type="checkbox"], [type="radio"]) {
+    appearance: none;
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 1.125rem;
+    height: 1.125rem;
+    background: white;
+    border: 1.5px solid var(--color-blue-400);
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  input[type="radio"] { border-radius: 50%; }
+  input:is([type="checkbox"], [type="radio"]):checked {
+    background-color: #007c83;
+    border-color: #007c83;
+  }
+  input[type="checkbox"]:checked::before {
+    content: "";
+    width: 36%;
+    height: 66%;
+    border: solid white;
+    border-width: 0 2px 2px 0;
+    transform: translateY(-10%) rotate(45deg);
+  }
+  input[type="radio"]:checked::before {
+    content: "";
+    width: 50%;
+    height: 50%;
+    background: white;
+    border-radius: 50%;
+  }
+  input:is([type="checkbox"], [type="radio"]):disabled { cursor: default; opacity: .55; }
+  input[type="number"] { appearance: textfield; }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button { appearance: none; }
+  @media (forced-colors: active) {
+    input:is([type="checkbox"], [type="radio"]) { appearance: auto; }
+    input:is([type="checkbox"], [type="radio"]):checked::before { content: none; }
+  }
+}

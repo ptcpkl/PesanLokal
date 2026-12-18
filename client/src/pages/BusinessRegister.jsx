@@ -1,3 +1,4 @@
+import { DateField, TimeField } from '../components/DateTimeFields';
 import BrandLogo from '../components/BrandLogo.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -243,7 +244,9 @@ export default function BusinessRegister() {
     goTo(step + 1);
   };
 
+  const [dateReset, resetDate] = useState(0);
   const resetDraft = () => {
+    resetDate(n => n + 1);
     localStorage.removeItem(draftKey);
     setForm({ ...emptyForm(), phone: user?.phone ?? '', owner_name: user?.name ?? '' });
     setRestored(false);
@@ -528,7 +531,7 @@ export default function BusinessRegister() {
                     <TextInput inputMode="numeric" maxLength={16} value={form.owner_nik ?? ''} onChange={ev => set('owner_nik', ev.target.value.replace(/\D/g, '').slice(0,16))} placeholder="16 digit NIK sesuai KTP" error={e.owner_nik}/>
                   </Field>
                   <Field label="Tanggal lahir" required error={e.owner_birth_date}>
-                    <TextInput type="date" value={form.owner_birth_date ?? ''} onChange={ev => set('owner_birth_date', ev.target.value)} error={e.owner_birth_date}/>
+                    <DateField key={dateReset} value={form.owner_birth_date} onChange={v => set('owner_birth_date', v)} error={e.owner_birth_date}/>
                   </Field>
                   <Field label="Alamat sesuai KTP" required error={e.owner_address}>
                     <textarea value={form.owner_address ?? ''} onChange={ev => set('owner_address', ev.target.value.slice(0,300))} rows={3} placeholder="Alamat lengkap sesuai KTP" className={`${boxCls(e.owner_address)} resize-none`}/>
@@ -576,8 +579,7 @@ export default function BusinessRegister() {
                   </div>
                 </Field>
                 <Field label="Jenis usaha" htmlFor="f-sub" required hint="tampil di bawah nama, seperti di Google Maps" error={e.subcategory}>
-                  <TextInput id="f-sub" icon={Tag} value={form.subcategory} onChange={(ev) => set('subcategory', ev.target.value.slice(0, 40))} placeholder="cth. Warung makan Aceh" list="sub-suggest" error={e.subcategory} />
-                  <datalist id="sub-suggest">{(cat?.subs ?? []).map((s) => <option key={s} value={s} />)}</datalist>
+                  <TextInput id="f-sub" icon={Tag} value={form.subcategory} onChange={(ev) => set('subcategory', ev.target.value.slice(0, 40))} placeholder="cth. Warung makan Aceh" autoComplete="off" error={e.subcategory} />
                   {cat && (
                     <div className="flex flex-wrap gap-1.5 mt-2">
                       {cat.subs.map((s) => <button key={s} type="button" onClick={() => set('subcategory', s)} className="text-[11px] font-semibold text-navy-600 bg-blue-100 hover:bg-blue-200 px-2.5 py-1 rounded-full transition-colors">{s}</button>)}
@@ -699,9 +701,9 @@ export default function BusinessRegister() {
                               </label>
                               {!h.allDay && (
                                 <div className="flex items-center gap-1.5 ml-auto">
-                                  <input type="time" aria-label={`Jam buka ${d.label}`} value={h.from} onChange={(ev) => setHours(d.key, { from: ev.target.value })} className="bg-blue-50 border border-blue-200 focus:border-navy-600 rounded-lg px-2 py-1.5 text-sm outline-none" />
+                                  <TimeField label={`Jam buka ${d.label}`} value={h.from} onChange={v => setHours(d.key, { from: v })}/>
                                   <span className="text-navy-500 text-xs">–</span>
-                                  <input type="time" aria-label={`Jam tutup ${d.label}`} value={h.to} onChange={(ev) => setHours(d.key, { to: ev.target.value })} className="bg-blue-50 border border-blue-200 focus:border-navy-600 rounded-lg px-2 py-1.5 text-sm outline-none" />
+                                  <TimeField label={`Jam tutup ${d.label}`} value={h.to} onChange={v => setHours(d.key, { to: v })}/>
                                 </div>
                               )}
                             </>

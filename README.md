@@ -172,7 +172,7 @@ Tes integrasi membuat skema sementara lalu menghapusnya setelah pengujian. Perin
 <details>
 <summary><strong>Supabase menampilkan EMAXCONNSESSION</strong></summary>
 
-Slot koneksi sesi Supabase penuh. Pastikan salinan repo sudah diperbarui. Untuk host `*.pooler.supabase.com` dengan port 5432 atau tanpa port, skrip demo otomatis memakai mode transaksi di port 6543. Perubahan ini hanya berlaku selama skrip demo berjalan. Jika masih gagal, tutup koneksi pengembangan yang menganggur dan periksa pemakaian koneksi proyek sebelum mencoba lagi.
+Slot koneksi sesi Supabase penuh. Pastikan salinan repo sudah diperbarui. Untuk host `*.pooler.supabase.com` dengan port 5432 atau tanpa port, skrip demo otomatis memakai mode transaksi di port 6543. API di Vercel juga memakai port 6543 untuk host tersebut, dengan maksimal dua koneksi per instans. Migrasi tetap memakai koneksi sesi atau koneksi langsung. Jika masih gagal, tutup koneksi pengembangan yang menganggur dan periksa pemakaian koneksi proyek sebelum mencoba lagi.
 
 </details>
 

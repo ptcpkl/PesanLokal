@@ -1,3 +1,4 @@
+import SelectMenu from './SelectMenu';
 import OriginPicker from './map/OriginPicker.jsx';
 import { deviceOrigin } from '../lib/origin.js';
 import ExploreRail from './map/ExploreRail.jsx';
@@ -9,7 +10,7 @@ import 'leaflet/dist/leaflet.css';
 import axios from 'axios';
 import { motion, AnimatePresence } from 'motion/react';
 import { Star, Navigation, X, Search, List, AlertTriangle, ChevronLeft, ChevronRight, Tag, Radar } from 'lucide-react';
-import { Utensils, Coffee, ShoppingBag, Wrench, CakeSlice, Shirt, Scissors, Share2, UserRound, Clock3, Bookmark, Banknote, ChevronDown, SlidersHorizontal } from 'lucide-react';
+import { Utensils, Coffee, ShoppingBag, Wrench, CakeSlice, Shirt, Scissors, Share2, UserRound, Clock3, Bookmark, Banknote, SlidersHorizontal } from 'lucide-react';
 import ProfileMenu from './ProfileMenu.jsx';
 import BusinessDetailPanel, { googleTravelMode } from './BusinessDetailPanel.jsx';
 import SmartSearchHints from './SmartSearchHints.jsx';
@@ -1013,13 +1014,9 @@ export default function ExploreMap({ query, sharedId, setParams }) {
               <button key={name} className={chipCls(false)} onClick={() => submitSearch(name)}><Icon size={15}/>{name}</button>
             )) : <>
               {[[price,setPrice,Banknote,'Harga',[[25000,'≤ Rp25 rb'],[50000,'≤ Rp50 rb'],[100000,'≤ Rp100 rb']]], [rating,setRating,Star,'Rating',[[3,'3+'],[4,'4+'],[4.5,'4,5+']]]].map(([value,setValue,Icon,label,options]) => (
-                <label key={label} className={chipCls(value > 0)}>
-                  <Icon size={15}/><select className="cursor-pointer appearance-none bg-transparent outline-offset-2 field-sizing-content" value={value} aria-label={label}
-                    onChange={e => { if (selected) closeDetail(); setValue(Number(e.target.value)); }}>
-                    <option className="text-slate-900 bg-white" value="0">{label}</option>
-                    {options.map(([key,text]) => <option className="text-slate-900 bg-white" key={key} value={key}>{text}</option>)}
-                  </select><ChevronDown size={13}/>
-                </label>
+                <SelectMenu key={label} icon={Icon} label={label} className={chipCls(value > 0)}
+                  value={value} options={[[0, label], ...options]}
+                  onChange={next => { if (selected) closeDetail(); setValue(next); }}/>
               ))}
               {chips.map(c => {
                 const Icon = icons[c.key];

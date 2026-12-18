@@ -1,3 +1,4 @@
+import { databaseBusy } from '../db/busy.js';
 import { Router } from 'express';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
@@ -43,6 +44,7 @@ function respondError(res, error, email, retryAction = 'resend-otp') {
       } : {}),
     });
   }
+  if (databaseBusy(error, res)) return;
   console.error('Auth request failed:', error.cause?.code ?? error.code ?? error.name);
   return res.status(500).json({ message: 'Terjadi kesalahan server' });
 }

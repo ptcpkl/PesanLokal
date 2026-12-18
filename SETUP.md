@@ -100,6 +100,8 @@ Backend ini menyambung PostgreSQL secara langsung melalui `pg`/Drizzle. **Tidak 
 
 `MIGRATION_DATABASE_URL` boleh kosong jika `DATABASE_URL` memakai Session pooler port 5432. Jika memakai koneksi lain untuk runtime, isi variabel migrasi dengan direct connection atau Session pooler 5432. Migrasi menolak endpoint transaction pooler Supabase port 6543. Untuk koneksi yang membutuhkan sertifikat CA tambahan, unduh CA project dari Supabase dan isi `DATABASE_SSL_CA_FILE` dengan path file yang sesuai; koneksi remote tetap memverifikasi TLS.
 
+Di Vercel, API otomatis mengalihkan host `*.pooler.supabase.com` tanpa port atau dengan port 5432 ke mode transaksi di port 6543. Pengaturan lokal dan migrasi tetap mengikuti URL aslinya. Jika memakai `DATABASE_SSL_CA_FILE=certs/supabase-root-ca.crt`, API membaca salinan CA yang disertakan dalam modul JavaScript. Saat rotasi CA, perbarui juga `server/src/db/supabase-ca.js` dan jalankan tes server.
+
 Referensi: [Supabase — koneksi PostgreSQL](https://supabase.com/docs/guides/database/connecting-to-postgres).
 
 ## 5. Isi SMTP agar OTP benar-benar dikirim
