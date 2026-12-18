@@ -339,11 +339,11 @@ export default function BusinessDetailPanel({
                 <input
                   id="panel-search"
                   value={search || biz.name}
-                  onChange={(e) => { onSearch(e.target.value); onClose(); }}
+                  onChange={(e) => { onSearch(e.target.value); onClose(e.target.value); }}
                   onFocus={(e) => e.target.select()}
                   className="flex-1 min-w-0 bg-transparent outline-none text-sm text-navy-800 px-2"
                 />
-                <button type="button" onClick={() => { onSearch(''); onClose(); }} className="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-blue-100 text-navy-500 transition-colors" aria-label="Hapus pencarian dan tutup">
+                <button type="button" onClick={() => { onSearch(''); onClose(''); }} className="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-blue-100 text-navy-500 transition-colors" aria-label="Hapus pencarian dan tutup">
                   <X size={17} />
                 </button>
               </div>

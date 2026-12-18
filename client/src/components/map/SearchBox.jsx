@@ -12,7 +12,7 @@ export function pushRecent(text) {
   const t = text.trim();
   if (!t) return;
   const next = [t, ...readRecent().filter((x) => x.toLowerCase() !== t.toLowerCase())].slice(0, 6);
-  localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+  try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)); } catch { /* Storage is optional. */ }
 }
 
 // tebalkan bagian yang belum diketik, seperti autocomplete Google Maps
@@ -42,20 +42,22 @@ export default function SearchBox({ value, onChange, onSubmit, onPickPlace, pool
     return () => document.removeEventListener('pointerdown', close);
   }, []);
 
-  const sugg = useMemo(() => (debounced.trim() ? suggest(debounced, pool, origin) : null), [debounced, pool, origin]);
+  const start = variant === 'start';
+  const sugg = useMemo(() => (!start && debounced.trim() ? suggest(debounced, pool, origin) : null), [start, debounced, pool, origin]);
 
   const items = useMemo(() => {
     if (!sugg) {
-      return [
+      const defaults = [
         ...recent.map((t) => ({ kind: 'recent', text: t })),
         ...SUGGESTIONS.filter((s) => !recent.some((r) => r.toLowerCase() === s.toLowerCase())).slice(0, 5).map((t) => ({ kind: 'popular', text: t })),
       ];
+      return start ? defaults.filter(item => item.text.toLowerCase().includes(value.trim().toLowerCase())) : defaults;
     }
     return [
       ...sugg.places.map((p) => ({ kind: 'place', ...p })),
       ...sugg.queries.map((q) => ({ kind: 'query', ...q })),
     ];
-  }, [sugg, recent]);
+  }, [sugg, recent, start, value]);
 
   const commit = (text) => {
     pushRecent(text);
@@ -90,11 +92,13 @@ export default function SearchBox({ value, onChange, onSubmit, onPickPlace, pool
 
   const removeRecent = (t) => {
     const next = readRecent().filter((x) => x !== t);
-    localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)); } catch { /* Storage is optional. */ }
     setRecent(next);
   };
 
-  const shell = variant === 'floating'
+  const shell = start
+    ? 'h-14 sm:h-16 bg-white rounded-full pl-5 pr-2 ring-1 ring-blue-200 shadow-[0_12px_36px_-14px_rgba(15,30,61,0.25)] focus-within:ring-2 focus-within:ring-navy-500'
+    : variant === 'floating'
     ? 'bg-white rounded-xl px-4 h-12 ring-1 ring-navy-900/10 shadow-sm'
     : 'bg-blue-50 rounded-xl px-3.5 h-11 ring-1 ring-transparent focus-within:bg-white focus-within:ring-navy-500';
   const showList = open && items.length > 0;
@@ -103,8 +107,8 @@ export default function SearchBox({ value, onChange, onSubmit, onPickPlace, pool
 
   return (
     <div ref={wrap} className="relative">
-      <div className={`flex items-center gap-2.5 transition-colors ${shell} ${showList ? '!rounded-b-none !bg-white !ring-navy-900/15' : ''}`}>
-        <Search size={16} className="text-navy-500 shrink-0" aria-hidden="true" />
+      <div className={`flex items-center gap-2.5 transition-colors ${shell} ${showList && !start ? '!rounded-b-none !bg-white !ring-navy-900/15' : ''}`}>
+        <Search size={start ? 20 : 16} className="text-navy-500 shrink-0" aria-hidden="true" />
         <input
           ref={input}
           role="combobox"
@@ -120,17 +124,23 @@ export default function SearchBox({ value, onChange, onSubmit, onPickPlace, pool
           onFocus={() => { setOpen(true); onFocus?.(); }}
           onKeyDown={onKey}
           placeholder={placeholder}
-          className="w-full outline-none text-sm text-navy-800 placeholder:text-navy-500/60 bg-transparent"
+          className={`min-w-0 flex-1 outline-none text-navy-800 placeholder:text-navy-500 bg-transparent ${start ? 'text-base' : 'text-sm'}`}
         />
         {value && (
           <button type="button" onClick={() => { onChange(''); onSubmit(''); input.current?.focus(); }} className="text-navy-500 hover:text-navy-800" aria-label="Hapus pencarian">
             <X size={16} />
           </button>
         )}
+        {start && (
+          <button type="button" disabled={!value.trim()} onClick={() => commit(value)}
+            className="h-10 sm:h-12 rounded-full bg-yellow-500 hover:bg-yellow-400 px-5 sm:px-7 text-sm font-bold text-navy-900 disabled:cursor-default">
+            Cari
+          </button>
+        )}
       </div>
 
       {showList && (
-        <ul id={listId} role="listbox" aria-label="Saran pencarian" className="absolute left-0 right-0 top-full z-[1300] bg-white rounded-b-xl shadow-lg shadow-navy-900/10 ring-1 ring-navy-900/15 py-1 max-h-[60vh] overflow-y-auto">
+        <ul id={listId} role="listbox" aria-label="Saran pencarian" className={`absolute left-0 right-0 top-full z-[1300] bg-white shadow-lg shadow-navy-900/10 ring-1 ring-navy-900/15 py-1 overflow-y-auto ${start ? 'mt-3 rounded-2xl max-h-[36dvh]' : 'rounded-b-xl max-h-[60vh]'}`}>
           {items.map((it, i) => {
             const sel = i === active;
             const base = `flex items-center gap-3 px-4 py-2 cursor-pointer ${sel ? 'bg-blue-100' : 'hover:bg-blue-50'}`;

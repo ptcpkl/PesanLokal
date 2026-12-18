@@ -16,7 +16,7 @@ const AdminDashboard = lazy(() => import('./pages/AdminDashboard.jsx'));
 const AdminCommand = lazy(() => import('./pages/AdminCommand.jsx'));
 const NotFound = lazy(() => import('./pages/NotFound.jsx'));
 const ConsumerDashboard = lazy(() => import('./pages/ConsumerDashboard.jsx'));
-const ExploreMap = lazy(() => import('./components/ExploreMap.jsx'));
+const Explore = lazy(() => import('./pages/Explore.jsx'));
 
 // hak akses di server tetap divalidasi per endpoint; guard ini hanya mengarahkan tampilan
 function Protected({ children, admin = false, verified = false, owner = false }) {
@@ -55,7 +55,7 @@ export default function App() {
           <Route path="/privasi" element={<Policy isPrivacy />} />
           <Route path="/syarat" element={<Policy />} />
           <Route path="/" element={<Landing />} />
-          <Route path="/explore" element={<ExploreMap />} />
+          <Route path="/explore" element={<Explore />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/akun" element={<Protected><ConsumerDashboard /></Protected>} />
