@@ -2,9 +2,9 @@
 
 **Bagaimana PesanLokal membantu warga menemukan UMKM dan mencapai lokasinya**
 
-[Beranda proyek](../README.md) · [Coba peta](https://pesan-local.vercel.app/explore) · [Instalasi](../SETUP.md) · [Referensi API](../server/API.md)
+[Panduan peta](Panduan-Peta.md) · [Beranda proyek](README.md) · [Coba peta](https://pesan-local.vercel.app/explore) · [Instalasi](SETUP.md) · [Referensi API](server/API.md)
 
-![PesanLokal](assets/pesanlokal.svg)
+![PesanLokal](docs/assets/pesanlokal.svg)
 
 ## Masalah yang ingin diselesaikan
 
@@ -53,7 +53,7 @@ flowchart TD
 ### Dari koordinat ke instruksi
 
 - Saat pengguna meminta rute, browser mengambil posisi terbaru. Bila izin ditolak atau akurasi terlalu rendah, aplikasi menyediakan tombol coba lagi. Titik bawaan peta tidak dipakai sebagai titik keberangkatan.
-- Kamera mengikuti posisi pengguna. Geser peta untuk melihat sekitar atau gunakan **Sebelumnya** dan **Berikutnya** untuk meninjau langkah. Tekan **Ikuti lokasi saya** untuk kembali ke posisi aktual.
+- Kamera mengikuti posisi dan berputar mengikuti arah perjalanan saat navigasi aktif. Geser peta untuk melihat sekitar atau gunakan **Sebelumnya** dan **Berikutnya** untuk meninjau langkah. Tekan **Ikuti lokasi saya** untuk kembali ke posisi aktual.
 - Aplikasi mencocokkan pembacaan GPS dengan segmen jalan. Jarak ke belokan mengikuti panjang jalan sehingga tikungan ikut dihitung. Bagian rute yang telah dilewati berubah abu-abu.
 - Jika dua pembacaan yang cukup akurat berturut-turut berada di luar jalur, aplikasi meminta rute baru dari posisi terkini. Jeda minimal 15 detik antara permintaan ulang membantu mengurangi respons berlebihan terhadap sinyal yang meloncat.
 - Bila jalan berakhir sebelum pin, aplikasi menampilkan jarak langsung ke pin dan meminta pengguna memeriksa akses terakhir. Status tiba memerlukan jarak ke pin maksimal 20 meter dan akurasi GPS maksimal 30 meter.
@@ -68,11 +68,11 @@ Waktu tiba merupakan estimasi berdasarkan durasi rute dan proporsi jarak tersisa
 
 | Bagian | Tanggung jawab | Kode terkait |
 | --- | --- | --- |
-| React dan Leaflet | Menampilkan peta, pin, kamera, dan panel navigasi | [ExploreMap](../client/src/components/ExploreMap.jsx) · [Lapisan peta](../client/src/components/map/MapLayers.jsx) |
-| Pencarian | Menafsirkan kata kunci dan mengurutkan hasil | [Smart Search](../shared/smartSearch.mjs) |
-| GPS dan OSRM | Mengambil geometri rute dan menghitung kemajuan perjalanan | [Routing](../client/src/lib/routing.js) · [Navigasi](../client/src/lib/navigation.js) |
-| Express | Menangani autentikasi, akses pemilik, moderasi, dan daftar usaha publik | [API](../server/API.md) |
-| PostgreSQL dan Drizzle | Menyimpan akun, usaha, ulasan, dan relasi pemilik | [Skema](../server/src/db/schema.js) |
+| React dan Leaflet | Menampilkan peta, pin, kamera, dan panel navigasi | [ExploreMap](client/src/components/ExploreMap.jsx) · [Lapisan peta](client/src/components/map/MapLayers.jsx) |
+| Pencarian | Menafsirkan kata kunci dan mengurutkan hasil | [Smart Search](shared/smartSearch.mjs) |
+| GPS dan OSRM | Mengambil geometri rute dan menghitung kemajuan perjalanan | [Routing](client/src/lib/routing.js) · [Navigasi](client/src/lib/navigation.js) |
+| Express | Menangani autentikasi, akses pemilik, moderasi, dan daftar usaha publik | [API](server/API.md) |
+| PostgreSQL dan Drizzle | Menyimpan akun, usaha, ulasan, dan relasi pemilik | [Skema](server/src/db/schema.js) |
 
 ## Masalah teknis yang pernah muncul
 
