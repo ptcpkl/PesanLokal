@@ -30,9 +30,9 @@ const parse = (r) => ({
   min: Math.max(1, Math.round(r.duration / 60)),
   via: r.legs?.[0]?.summary || '',
   steps: (r.legs?.[0]?.steps ?? [])
-    .filter((s) => s.maneuver.type !== 'depart' || s.name)
     .map((s) => ({
       text: stepText(s),
+      segments: Math.max(0, s.geometry.coordinates.length - 1),
       m: Math.round(s.distance),
       type: s.maneuver.type,
       modifier: s.maneuver.modifier,
@@ -51,11 +51,13 @@ export async function fetchRoutes(from, to, mode, { signal, alternatives = true 
   let lastError;
   for (const url of urls) {
     try {
-      const res = await fetch(url, { signal });
+      const timeout = AbortSignal.timeout(12000);
+      const res = await fetch(url, { signal: signal ? AbortSignal.any([signal, timeout]) : timeout });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       if (data.code !== 'Ok' || !data.routes?.length) return null;
-      return data.routes.slice(0, 3).map(parse);
+      const routes = data.routes.filter(r => r.geometry?.coordinates?.length >= 2 && r.legs?.[0]?.steps?.length);
+      return routes.length ? routes.slice(0, 3).map(parse) : null;
     } catch (err) {
       if (err.name === 'AbortError') throw err;
       lastError = err;

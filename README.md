@@ -8,7 +8,7 @@
 <img alt="Express 5" src="https://img.shields.io/badge/Express-5-24406B?style=flat-square&amp;labelColor=0F1E3D">
 <img alt="PostgreSQL Drizzle" src="https://img.shields.io/badge/PostgreSQL-Drizzle-24406B?style=flat-square&amp;labelColor=0F1E3D">
 
-**[Mulai lokal](#mulai-lokal)　·　[100 UMKM demo](#100-umkm-demo)　·　[Konfigurasi](SETUP.md)　·　[API](server/API.md)　·　[Bantuan](#bantuan)**
+**[Cerita proyek](docs/Dari-Peta-ke-Pelanggan.md)　·　[Mulai lokal](#mulai-lokal)　·　[100 UMKM demo](#100-umkm-demo)　·　[Konfigurasi](SETUP.md)　·　[API](server/API.md)　·　[Bantuan](#bantuan)**
 
 </div>
 

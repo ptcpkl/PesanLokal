@@ -18,6 +18,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { toPlace } from '../lib/businessForm.js';
 import { geocodeArea } from '../lib/geocode.js';
 import { parseQuery, searchBusinesses, sortLabel } from '../../../shared/smartSearch.mjs';
+import { indexRoute, progressAt } from '../lib/navigation.js';
 import { fetchRoutes, fmtDistance } from '../lib/routing.js';
 import { fetchFavorites, saveFavorite } from '../lib/businessApi.js';
 import { openStatus, distanceKm } from '../lib/place.js';
@@ -72,6 +73,38 @@ function FlyToPoint({ point }) {
   useEffect(() => {
     if (point) map.flyTo(point.pos, point.zoom ?? 16, { duration: 0.6 });
   }, [point, map]);
+  return null;
+}
+
+function MapResize() {
+  const map = useMap();
+  useEffect(() => {
+    const observer = new ResizeObserver(() => map.invalidateSize({ animate: false }));
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
+  }, [map]);
+  return null;
+}
+
+function FollowPosition({ position, onPause }) {
+  const map = useMap();
+  const centered = useRef(false);
+  useEffect(() => {
+    map.on('dragstart', onPause);
+    return () => { map.off('dragstart', onPause); };
+  }, [map, onPause]);
+  useEffect(() => {
+    if (!position) {
+      centered.current = false;
+      return;
+    }
+    if (!centered.current) {
+      map.stop().setView(position, 17, { animate: false });
+      centered.current = true;
+    } else {
+      map.panTo(position, { animate: true, duration: 0.35 });
+    }
+  }, [map, position]);
   return null;
 }
 
@@ -176,7 +209,21 @@ export default function ExploreMap() {
   const [routeError, setRouteError] = useState(null);
   const [focusStep, setFocusStep] = useState(null);
   const [navigating, setNavigating] = useState(false);
-  const [navStep, setNavStep] = useState(0);
+  const [progress, setProgress] = useState(null);
+  const [heading, setHeading] = useState(null);
+  const positionIcon = useMemo(() => {
+    if (!navigating || !Number.isFinite(heading)) return userIcon;
+    return L.divIcon({
+      className: '', iconSize: [36, 36], iconAnchor: [18, 18],
+      html: `<svg viewBox="0 0 36 36" style="transform:rotate(${heading}deg);filter:drop-shadow(0 2px 3px #0F1E3D66)"><path d="M18 2 32 32 18 26 4 32Z" fill="#176AD6" stroke="white" stroke-width="3" stroke-linejoin="round"/></svg>`,
+    });
+  }, [navigating, heading]);
+  const [navMessage, setNavMessage] = useState('');
+  const [following, setFollowing] = useState(true);
+  const [previewStep, setPreviewStep] = useState(null);
+  const navStep = previewStep ?? progress?.step ?? 0;
+  const pauseFollow = useCallback(() => setFollowing(false), []);
+  const lastReroute = useRef(0);
   const [mobileListOpen, setMobileListOpen] = useState(() => Boolean(params.get('q')) && !isDesktop());
   const [notice, setNotice] = useState(null);
   const routeCtrl = useRef(null);
@@ -310,71 +357,144 @@ export default function ExploreMap() {
     const ctrl = new AbortController();
     routeCtrl.current = ctrl;
     setRouting(true);
+    setRoute(null);
     setRouteError(null);
     setFocusStep(null);
+    let origin;
     try {
-      const routes = await fetchRoutes(userPos, [biz.latitude, biz.longitude], mode, { signal: ctrl.signal });
+      const fix = await new Promise((resolve, reject) => {
+        if (!navigator.geolocation) return reject(new Error('GPS'));
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: true, maximumAge: 5000, timeout: 12000,
+        });
+      });
+      if (ctrl.signal.aborted) return;
+      if (fix.coords.accuracy > 65) throw new Error('GPS');
+      origin = [fix.coords.latitude, fix.coords.longitude];
+      setUserPos(origin);
+      setHasPreciseLocation(true);
+      const routes = await fetchRoutes(origin, [biz.latitude, biz.longitude], mode, { signal: ctrl.signal });
+      if (ctrl.signal.aborted) return;
       if (!routes) {
         setRoute(null);
         setRouteError({ bizId: biz.id, message: 'Rute tidak ditemukan untuk moda ini. Coba moda lain atau buka Google Maps.' });
         return;
       }
-      setRoute({ ...routes[0], routes, active: 0, to: biz.name, bizId: biz.id, dest: [biz.latitude, biz.longitude], mode });
+      setRoute({ ...routes[0], origin, routes, active: 0, to: biz.name, bizId: biz.id, dest: [biz.latitude, biz.longitude], mode });
     } catch (err) {
-      if (err.name === 'AbortError') return;
+      if (ctrl.signal.aborted || err.name === 'AbortError') return;
       setRoute(null);
+      if (!origin) {
+        setHasPreciseLocation(false);
+        setRouteError({ bizId: biz.id, message: 'Lokasi belum akurat. Aktifkan GPS dan izin lokasi browser, lalu coba lagi.' });
+        return;
+      }
       setRouteError({ bizId: biz.id, message: 'Layanan rute sedang tidak tersedia. Gunakan Google Maps sebagai cadangan.' });
     } finally {
       if (routeCtrl.current === ctrl) setRouting(false);
     }
-  }, [userPos]);
+  }, []);
+
+  useEffect(() => () => routeCtrl.current?.abort(), []);
 
   const pickAlt = (i) => setRoute((r) => (r ? { ...r, ...r.routes[i], active: i } : r));
-  const clearRoute = () => { setRoute(null); setNavigating(false); setFocusStep(null); };
+  const clearRoute = () => { routeCtrl.current?.abort(); setRoute(null); setNavigating(false); setFocusStep(null); };
 
-  // ganti moda → hitung ulang rute yang sedang aktif (posisi GPS saat navigasi tidak memicu hitung ulang)
-  useEffect(() => {
-    if (route && selected && route.bizId === selected.id && !navigating) getRoute(selected, routeMode);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [routeMode]);
-
-  // ── navigasi langkah demi langkah ──
+  const resumeFollow = () => {
+    setPreviewStep(null);
+    setFlyPoint(null);
+    setFollowing(true);
+  };
   const startNav = () => {
-    if (!route) return;
+    if (!route || routing) return;
+    setProgress(null);
+    setNavMessage('Mencari sinyal GPS…');
+    setHeading(null);
+    lastReroute.current = 0;
+    resumeFollow();
     setNavigating(true);
-    setNavStep(0);
     setPreview(null);
     setMobileListOpen(false);
     setCollapsed(true);
-    setFlyPoint({ pos: route.steps[0]?.at ?? route.coords[0], zoom: 17 });
   };
-  const exitNav = () => { setNavigating(false); setCollapsed(false); if (route) setFlyPoint(null); };
+  const exitNav = () => {
+    setNavigating(false);
+    setCollapsed(false);
+    setFlyPoint(null);
+    setProgress(null);
+  };
   const goStep = (i) => {
-    if (!route) return;
-    const n = Math.max(0, Math.min(route.steps.length - 1, i));
-    setNavStep(n);
-    setFlyPoint({ pos: route.steps[n].at, zoom: 17 });
+    if (!route?.steps[i]) return;
+    pauseFollow();
+    setPreviewStep(i);
+    setFlyPoint({ pos: route.steps[i].at, zoom: 17 });
   };
 
   useEffect(() => {
-    if (!navigating || !hasPreciseLocation || !navigator.geolocation) return undefined;
-    const id = navigator.geolocation.watchPosition(
-      (p) => setUserPos([p.coords.latitude, p.coords.longitude]),
-      () => {},
-      { enableHighAccuracy: true, maximumAge: 2000 }
-    );
-    return () => navigator.geolocation.clearWatch(id);
-  }, [navigating, hasPreciseLocation]);
-
-  // GPS: lanjut otomatis ke manuver berikutnya bila sudah dalam 30 m
-  useEffect(() => {
-    if (!navigating || !hasPreciseLocation || !route) return;
-    const cur = route.steps[navStep];
-    if (cur && navStep < route.steps.length - 1 && distanceKm(userPos, cur.at) < 0.03) {
-      setNavStep(navStep + 1);
-      setFlyPoint({ pos: route.steps[navStep + 1].at, zoom: 17 });
-    }
-  }, [userPos, navigating, hasPreciseLocation, route, navStep]);
+    if (!navigating || !route || !navigator.geolocation) return;
+    const index = indexRoute(route);
+    let previous = null, misses = 0, pending = null, stale, stopped = false;
+    const watch = navigator.geolocation.watchPosition(async fix => {
+      if (stopped) return;
+      clearTimeout(stale);
+      stale = setTimeout(() => setNavMessage('Menunggu pembaruan GPS…'), 15000);
+      const { latitude, longitude, accuracy } = fix.coords;
+      if (accuracy > 65 || Date.now() - fix.timestamp > 15000) {
+        setNavMessage('Sinyal GPS lemah. Menunggu posisi akurat…');
+        return;
+      }
+      const pos = [latitude, longitude];
+      setUserPos(pos);
+      setHasPreciseLocation(true);
+      setHeading(fix.coords.heading);
+      const current = progressAt(route, index, pos, previous, accuracy);
+      setProgress(current);
+      if (!current.offRoute) {
+        previous = current.offset;
+        misses = 0;
+        pending?.abort();
+        pending = null;
+        setNavMessage('');
+        if (current.arrived) {
+          stopped = true;
+          clearTimeout(stale);
+          navigator.geolocation.clearWatch(watch);
+          resumeFollow();
+        }
+        return;
+      }
+      if (pending) return;
+      setNavMessage('Di luar rute. Memeriksa posisi…');
+      if (++misses < 2 || Date.now() - lastReroute.current < 15000) return;
+      lastReroute.current = Date.now();
+      const ctrl = new AbortController();
+      pending = ctrl;
+      setNavMessage('Mencari rute baru…');
+      try {
+        const routes = await fetchRoutes(pos, route.dest, route.mode, {
+          signal: ctrl.signal, alternatives: false,
+        });
+        if (ctrl.signal.aborted) return;
+        if (!routes) throw new Error('Rute tidak tersedia');
+        setRoute({ ...route, ...routes[0], origin: pos, routes, active: 0 });
+        setProgress(null);
+        setNavMessage('Rute diperbarui. Menunggu GPS…');
+        resumeFollow();
+      } catch {
+        if (!ctrl.signal.aborted) setNavMessage('Rute baru belum tersedia. Mencoba lagi saat GPS diperbarui.');
+      } finally {
+        if (pending === ctrl) pending = null;
+      }
+    }, error => {
+      if (!stopped) setNavMessage(error.code === 1 ? 'Izin GPS dicabut. Aktifkan lokasi lalu mulai ulang.' : 'Sinyal GPS terputus…');
+    }, { enableHighAccuracy: true, maximumAge: 1500, timeout: 12000 });
+    return () => {
+      stopped = true;
+      clearTimeout(stale);
+      pending?.abort();
+      navigator.geolocation.clearWatch(watch);
+    };
+  }, [navigating, route]);
 
   // ── Smart Search ──
   const parsed = useMemo(() => parseQuery(search), [search]);
@@ -627,7 +747,7 @@ export default function ExploreMap() {
       )}
 
       {/* ── Kolom kiri desktop: header & pencarian tetap di tempat, hanya daftar yang bergulir ── */}
-      <aside className={`hidden md:flex flex-col shrink-0 bg-white border-r border-blue-200 z-[1050] transition-[width] duration-200 overflow-hidden ${collapsed ? 'w-0 border-r-0' : 'w-[25rem]'}`}>
+      <aside inert={collapsed} className={`hidden md:flex flex-col shrink-0 bg-white border-r border-blue-200 z-[1050] transition-[width] duration-200 overflow-hidden ${collapsed ? 'w-0 border-r-0' : 'w-[25rem]'}`}>
         <header className="shrink-0 w-[25rem] px-4 pt-4 pb-4">
           <div className="flex items-center h-10 -ml-2">
             <BackButton label="" variant="ghost" className="!min-h-0 h-9 w-9 !px-0 justify-center" />
@@ -669,7 +789,11 @@ export default function ExploreMap() {
               routing={routing}
               routeError={routeError}
               routeMode={routeMode}
-              onRouteMode={setRouteMode}
+              onRouteMode={mode => {
+                if (routeMode === mode) return;
+                setRouteMode(mode);
+                getRoute(selected, mode);
+              }}
               onRoute={(biz, mode) => getRoute(biz, mode ?? routeMode)}
               onClearRoute={clearRoute}
               onPickAlt={pickAlt}
@@ -736,22 +860,24 @@ export default function ExploreMap() {
           </div>
         )}
         <MapContainer center={DEFAULT_CENTER} zoom={15} zoomControl={false} className="h-full w-full" zoomSnap={0.5} wheelPxPerZoomLevel={90}>
+          <MapResize />
           <BaseTiles layer={layer} />
           <BusinessMarkers
-            items={visible}
-            context={filtering ? businesses : []}
+            items={navigating ? [] : visible}
+            context={!navigating && filtering ? businesses : []}
             selectedId={selected?.id ?? preview?.id}
             hoveredId={hoveredId}
             favorites={favorites}
             onSelect={onMarker}
             onHover={setHoveredId}
           />
-          {selected && !visible.some((v) => v.biz.id === selected.id) && (
+          {!navigating && selected && !visible.some((v) => v.biz.id === selected.id) && (
             <BusinessMarkers items={[{ biz: selected }]} context={[]} selectedId={selected.id} hoveredId={null} favorites={favorites} onSelect={() => {}} onHover={() => {}} />
           )}
-          <RouteLayer route={route} origin={userPos} onPickAlt={pickAlt} focusStep={navigating ? navStep : focusStep} onStep={(i) => (navigating ? goStep(i) : setFocusStep(i))} />
+          {navigating && <FollowPosition position={following ? userPos : null} onPause={pauseFollow} />}
+          <RouteLayer route={route} navigating={navigating} progress={progress} origin={route?.origin ?? userPos} onPickAlt={pickAlt} focusStep={navigating ? navStep : focusStep} onStep={(i) => (navigating ? goStep(i) : setFocusStep(i))} />
           {area && <Marker position={area.pos} icon={areaIcon} interactive={false} zIndexOffset={-550} title={`Titik acuan: ${area.label}`} />}
-          <Marker position={userPos} icon={userIcon} title={hasPreciseLocation ? 'Lokasi kamu' : 'Titik perkiraan (lokasi belum diizinkan)'} interactive={false} zIndexOffset={-600} />
+          <Marker position={userPos} icon={positionIcon} title={hasPreciseLocation ? 'Lokasi kamu' : 'Titik perkiraan (lokasi belum diizinkan)'} interactive={false} zIndexOffset={navigating ? 1500 : -600} />
           {!navigating && <MapFocus target={selected} route={route?.bizId === selected?.id ? route : null} panelOpen={panelOpen} sheetVh={sheetVh} />}
           <FlyToPoint point={flyPoint} />
           <FitResults
@@ -793,7 +919,7 @@ export default function ExploreMap() {
         </AnimatePresence>
 
         {navigating && route && (
-          <NavigationOverlay route={route} step={navStep} onStep={goStep} onExit={exitNav} userPos={userPos} precise={hasPreciseLocation} gmapsUrl={gmapsUrl} />
+          <NavigationOverlay route={route} step={navStep} onStep={goStep} onExit={exitNav} progress={progress} message={navMessage} preview={previewStep !== null} following={following} onResume={resumeFollow} gmapsUrl={gmapsUrl} />
         )}
 
         <AnimatePresence>
@@ -813,7 +939,7 @@ export default function ExploreMap() {
         {!hasPreciseLocation && !navigating && (
           <div className="hidden md:flex absolute top-16 right-4 z-[1060] max-w-[16rem] items-start gap-2 bg-white rounded-xl shadow-lg shadow-navy-900/15 px-3 py-2.5 text-xs text-navy-700">
             <LocateFixed size={14} className="text-yellow-600 shrink-0 mt-0.5" />
-            <span>Lokasi belum diizinkan — jarak & rute memakai titik perkiraan. <button type="button" onClick={() => locate(true)} className="font-bold text-info hover:underline">Izinkan</button> atau ketik area di pencarian.</span>
+            <span>Lokasi belum diizinkan — jarak memakai titik perkiraan. Aktifkan GPS untuk rute. <button type="button" onClick={() => locate(true)} className="font-bold text-info hover:underline">Izinkan</button> atau ketik area di pencarian.</span>
           </div>
         )}
 

@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { TILE_LAYERS } from './MapLayers.jsx';
 import { fmtDistance, fmtDuration, arrivalTime } from '../../lib/routing.js';
-import { openStatus, distanceKm } from '../../lib/place.js';
+import { openStatus } from '../../lib/place.js';
 import { ROUTE_MODES } from '../BusinessDetailPanel.jsx';
 
 export function MapControls({ onLocate, locating, following, onFitResults, canFit }) {
@@ -124,14 +124,17 @@ export function RouteCard({ route, onPickAlt, onStart, onClose, gmapsUrl, classN
 }
 
 // mode navigasi: banner manuver atas + bilah sisa perjalanan bawah
-export function NavigationOverlay({ route, step, onStep, onExit, userPos, precise, gmapsUrl }) {
+export function NavigationOverlay({ route, step, onStep, onExit, progress, message, preview, following, onResume, gmapsUrl }) {
   const steps = route.steps;
   const cur = steps[step];
   const next = steps[step + 1];
   const Icon = maneuverIcon(cur);
-  const toManeuver = precise && cur ? distanceKm(userPos, cur.at) : (steps[step - 1]?.m ?? 0) / 1000;
-  const remainingKm = Math.max(0, steps.slice(Math.max(0, step - 1)).reduce((s, x) => s + x.m, 0) / 1000) || route.km;
-  const remainingMin = Math.max(1, Math.round((route.min * remainingKm) / route.km));
+  const remainingKm = progress?.km ?? route.km;
+  const remainingMin = progress?.min ?? route.min;
+  const instruction = preview ? `Pratinjau · ${cur?.text ?? ''}`
+    : message || (progress?.arrived ? 'Kamu sudah di dekat ' + route.to
+      : progress?.lastMeters ? 'Akhir rute jalan. Cek akses ke pin tujuan.'
+      : cur?.type === 'arrive' ? 'Lanjut menuju ' + route.to : cur?.text);
   const NextIcon = maneuverIcon(next);
 
   return (
@@ -140,11 +143,11 @@ export function NavigationOverlay({ route, step, onStep, onExit, userPos, precis
         <div className="bg-success text-white rounded-2xl shadow-xl shadow-navy-900/30 px-4 py-3.5 flex items-center gap-3.5">
           <span className="w-12 h-12 rounded-xl bg-white/15 flex items-center justify-center shrink-0"><Icon size={28} /></span>
           <div className="min-w-0 flex-1">
-            {(precise || step > 0) && cur?.type !== 'arrive' && <p className="font-heading font-extrabold text-xl leading-none">{fmtDistance(toManeuver)}</p>}
-            <p className="font-semibold text-[15px] leading-snug mt-0.5">{cur?.text ?? 'Ikuti rute'}</p>
+            {!preview && !message && progress && !progress.arrived && <p className="font-heading font-extrabold text-xl leading-none">{fmtDistance(progress.toTurn)}</p>}
+            <p className="font-semibold text-[15px] leading-snug mt-0.5">{instruction ?? 'Ikuti rute'}</p>
           </div>
         </div>
-        {next && (
+        {next && next.type !== 'arrive' && !message && !progress?.arrived && (
           <div className="mx-3 bg-[#237d55] text-white/95 rounded-b-xl px-4 py-1.5 text-xs flex items-center gap-2">
             Lalu <NextIcon size={14} /> <span className="truncate">{next.text}</span>
           </div>
@@ -152,18 +155,23 @@ export function NavigationOverlay({ route, step, onStep, onExit, userPos, precis
       </motion.div>
 
       <motion.div initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="absolute bottom-4 inset-x-3 md:left-1/2 md:-translate-x-1/2 md:w-[28rem] z-[1250] bg-white rounded-2xl shadow-xl shadow-navy-900/30 p-3.5">
+        {!following && (
+          <button type="button" onClick={onResume} className="absolute -top-14 right-0 inline-flex items-center gap-2 rounded-full bg-navy-800 px-4 py-3 text-sm font-semibold text-white shadow-lg">
+            <LocateFixed size={16} /> Ikuti lokasi saya
+          </button>
+        )}
         <div className="flex items-center gap-3">
           <button type="button" onClick={onExit} className="w-11 h-11 rounded-full bg-danger/10 text-danger hover:bg-danger/20 flex items-center justify-center shrink-0" aria-label="Keluar dari navigasi"><X size={20} /></button>
           <div className="flex-1 min-w-0 text-center">
-            <p className="font-heading font-extrabold text-lg text-success leading-tight">{fmtDuration(remainingMin)}</p>
-            <p className="text-xs text-navy-500">{fmtDistance(remainingKm)} · tiba ± {arrivalTime(remainingMin)}</p>
+            <p className="font-heading font-extrabold text-lg text-success leading-tight">{progress?.arrived ? 'Tiba' : progress?.lastMeters ? 'Jarak ke pin' : message ? 'Panduan dijeda' : fmtDuration(remainingMin)}</p>
+            <p className="text-xs text-navy-500">{message ? route.to : fmtDistance(remainingKm)}{!message && !progress?.arrived && !progress?.lastMeters && ' · tiba ± ' + arrivalTime(remainingMin)}</p>
           </div>
           <a href={gmapsUrl} target="_blank" rel="noreferrer" className="w-11 h-11 rounded-full bg-blue-100 text-navy-700 hover:bg-blue-200 flex items-center justify-center shrink-0" aria-label="Lanjutkan di Google Maps" title="Navigasi suara di Google Maps"><ExternalLink size={18} /></a>
         </div>
         <div className="flex items-center justify-between gap-2 mt-3 pt-3 border-t border-blue-100">
-          <button type="button" onClick={() => onStep(step - 1)} disabled={step === 0} className="flex items-center gap-1 text-xs font-bold text-navy-700 disabled:opacity-30 px-2 py-1.5 rounded-lg hover:bg-blue-50"><ChevronLeft size={15} /> Sebelumnya</button>
-          <span className="text-[11px] text-navy-500">Langkah {step + 1}/{steps.length}{precise ? ' · mengikuti GPS' : ' · mode pratinjau'}</span>
-          <button type="button" onClick={() => onStep(step + 1)} disabled={step >= steps.length - 1} className="flex items-center gap-1 text-xs font-bold text-navy-700 disabled:opacity-30 px-2 py-1.5 rounded-lg hover:bg-blue-50">Berikutnya <ChevronRight size={15} /></button>
+          <button type="button" onClick={() => onStep(step - 1)} disabled={progress?.arrived || step === 0} className="flex items-center gap-1 text-xs font-bold text-navy-700 disabled:opacity-30 px-2 py-1.5 rounded-lg hover:bg-blue-50"><ChevronLeft size={15} /> Sebelumnya</button>
+          <span className="text-[11px] text-navy-500">Langkah {step + 1}/{steps.length}{preview ? ' · pratinjau' : !message && !progress?.arrived ? ' · GPS' : ''}</span>
+          <button type="button" onClick={() => onStep(step + 1)} disabled={progress?.arrived || step >= steps.length - 1} className="flex items-center gap-1 text-xs font-bold text-navy-700 disabled:opacity-30 px-2 py-1.5 rounded-lg hover:bg-blue-50">Berikutnya <ChevronRight size={15} /></button>
         </div>
       </motion.div>
     </>
