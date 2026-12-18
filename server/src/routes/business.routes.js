@@ -33,14 +33,18 @@ const ratingColumns = `(SELECT ROUND(AVG(r.rating)::numeric, 1) FROM reviews r W
 
 router.get('/', publicLimiter, async (req, res) => {
   const location = locationOf(req.query);
-  const radius = Number(req.query.radius ?? 2);
-  if (!location || !Number.isFinite(radius) || radius <= 0 || radius > 25) {
-    return res.status(400).json({ message: 'Lokasi atau radius (maksimal 25 km) tidak valid' });
+  if (!location) {
+    return res.status(400).json({ message: 'Lokasi (lat, lng) tidak valid' });
   }
+
+  // Tampilkan seluruh usaha aktif yang sudah disetujui, tanpa batas radius/jumlah.
+  // Lokasi pengguna hanya dipakai untuk mengurutkan hasil dari yang terdekat.
   const { rows } = await query(
     `SELECT ${PUBLIC_COLUMNS}, ${ratingColumns}, ${distance} AS distance_km
-     FROM businesses b WHERE status = 'approved' AND NOT suspended AND NOT auto_hidden AND ${distance} <= $3
-     ORDER BY distance_km, id LIMIT 50`, [...location, radius]
+     FROM businesses b
+     WHERE status = 'approved' AND NOT suspended AND NOT auto_hidden
+     ORDER BY distance_km ASC NULLS LAST, id ASC`,
+    location
   );
   res.json(rows);
 });
