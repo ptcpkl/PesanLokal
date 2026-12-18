@@ -1,3 +1,4 @@
+import BrandLogo from '../components/BrandLogo.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
@@ -68,8 +69,7 @@ export default function PelakuHome() {
       <header className="sticky top-0 z-40 bg-navy-800 text-blue-50">
         <div className="max-w-6xl mx-auto px-5 h-16 flex items-center gap-4">
           <Link to="/" className="flex items-center gap-2 font-heading font-extrabold text-lg">
-            <span className="bg-yellow-500 text-navy-800 p-1.5 rounded-full"><MapPin size={16} /></span>
-            <span>PesanLokal<span className="text-yellow-500">.</span></span>
+            <BrandLogo dark className="w-32 sm:w-36" />
           </Link>
           <span className="hidden sm:inline text-[10px] font-bold uppercase tracking-widest text-navy-500">Pelaku Usaha</span>
           <nav className="ml-auto flex items-center gap-1.5 sm:gap-3 text-sm font-semibold text-blue-300">

@@ -1,3 +1,4 @@
+import BrandLogo from '../components/BrandLogo.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
@@ -447,8 +448,7 @@ export default function BusinessRegister() {
       <div className="min-w-0 max-w-2xl mx-auto lg:mx-0 w-full">
         <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-3">
           <Link to="/" className="flex items-center gap-2 font-heading font-extrabold text-lg">
-            <span className="bg-navy-800 text-yellow-500 p-1.5 rounded-full"><MapPin size={16} /></span>
-            <span>PesanLokal<span className="text-yellow-500">.</span></span>
+            <BrandLogo className="w-32 sm:w-36" />
           </Link>
           <Link to="/dashboard?view=usaha" className="ml-auto flex items-center gap-1 text-xs font-bold text-navy-500 hover:text-navy-800 transition-colors">
             <ArrowLeft size={13} /> Kembali

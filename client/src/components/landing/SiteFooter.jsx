@@ -1,11 +1,11 @@
+import BrandLogo from '../BrandLogo.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUp, MessageCircle } from 'lucide-react';
 import { gsap, ScrollTrigger, useGSAP, splitLines, prefersReducedMotion } from '../../lib/gsap.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 
-// footer ala sxlvx.de: tersingkap lewat clip-path elips saat scroll, wordmark raksasa yang huruf-hurufnya bereaksi pada kursor
-const WORD = 'PesanLokal.';
+// footer ala sxlvx.de: tersingkap lewat clip-path elips saat scroll, wordmark raksasa yang bagian logonya bereaksi pada kursor
 const clockFmt = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' });
 
 function useJakartaClock() {
@@ -26,7 +26,7 @@ export default function SiteFooter() {
   const cta = !user ? { to: '/register', label: 'Buat akun gratis' } : user.role === 'admin' ? { to: '/admin', label: 'Buka dashboard' } : { to: '/daftar-usaha', label: 'Daftarkan usaha' };
 
   useGSAP(() => {
-    const letters = gsap.utils.toArray('[data-letter]', word.current);
+    const letters = gsap.utils.toArray('[data-brand-part]', word.current);
     splitLines(root.current.querySelector('[data-foot-title]'), { scroll: true, duration: 1.2 });
     if (prefersReducedMotion()) return undefined;
 
@@ -49,7 +49,7 @@ export default function SiteFooter() {
       scrollTrigger: { trigger: word.current, start: 'top 95%', once: true },
     });
 
-    // huruf di dekat kursor terangkat & miring searah gerak, lalu memantul kembali
+    // bagian logo di dekat kursor terangkat & miring searah gerak, lalu memantul kembali
     const el = word.current;
     let lastX = 0;
     const settle = (l) => gsap.to(l, { yPercent: 0, rotation: 0, duration: 1.4, ease: 'elastic.out(1, 0.3)', overwrite: 'auto' });
@@ -128,11 +128,9 @@ export default function SiteFooter() {
           aria-label="PesanLokal"
           title="Klik aku"
           data-cursor="Klik"
-          className="mt-10 sm:mt-14 flex justify-center font-heading font-extrabold leading-[0.82] tracking-tighter text-[13.5vw] lg:text-[10rem] text-blue-50 select-none cursor-pointer whitespace-nowrap"
+          className="mt-10 sm:mt-14 flex justify-center select-none cursor-pointer"
         >
-          {[...WORD].map((ch, i) => (
-            <span key={i} data-letter aria-hidden="true" className={`inline-block will-change-transform origin-bottom ${ch === '.' ? 'text-yellow-500' : ''}`}>{ch}</span>
-          ))}
+          <BrandLogo dark className="w-full" />
         </p>
 
         <div className="mt-8 border-t border-white/10 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-blue-300">

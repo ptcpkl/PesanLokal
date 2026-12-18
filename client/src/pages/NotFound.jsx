@@ -1,6 +1,7 @@
+import BrandLogo from '../components/BrandLogo.jsx';
 import { useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Map as MapIcon, Home, MapPin } from 'lucide-react';
+import { ArrowLeft, Map as MapIcon, Home } from 'lucide-react';
 import { gsap, useGSAP, useMagnetic, prefersReducedMotion, EASE_OUT } from '../lib/gsap.js';
 
 // rute "tersesat": jalur digambar, pin jatuh di titik buntu, angka 404 diacak lalu terbaca
@@ -31,8 +32,7 @@ export default function NotFound() {
       <div className="relative w-full max-w-6xl mx-auto px-6 py-16 grid lg:grid-cols-2 gap-10 items-center">
         <div data-copy>
           <Link to="/" className="inline-flex items-center gap-2 font-heading font-extrabold text-lg">
-            <span className="bg-yellow-500 text-navy-800 p-1.5 rounded-full"><MapPin size={16} /></span>
-            <span>PesanLokal<span className="text-yellow-500">.</span></span>
+            <BrandLogo dark className="w-32 sm:w-36" />
           </Link>
           <p className="mt-10 font-mono text-[11px] font-bold tracking-[0.25em] text-yellow-400">GALAT · RUTE TIDAK DITEMUKAN</p>
           <h1 className="mt-3 font-heading font-extrabold leading-none">

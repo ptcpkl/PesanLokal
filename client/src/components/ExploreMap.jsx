@@ -1,3 +1,4 @@
+import BrandLogo from './BrandLogo.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { MapContainer, Marker, ScaleControl, useMap } from 'react-leaflet';
@@ -751,7 +752,7 @@ export default function ExploreMap() {
         <header className="shrink-0 w-[25rem] px-4 pt-4 pb-4">
           <div className="flex items-center h-10 -ml-2">
             <BackButton label="" variant="ghost" className="!min-h-0 h-9 w-9 !px-0 justify-center" />
-            <Link to="/" className="ml-1 font-heading font-extrabold text-[17px] tracking-tight text-navy-800 hover:text-navy-600 transition-colors">PesanLokal</Link>
+            <Link to="/" className="ml-1 font-heading font-extrabold text-[17px] tracking-tight text-navy-800 hover:text-navy-600 transition-colors"><BrandLogo className="w-32" /></Link>
             <span className="mx-2 text-blue-300" aria-hidden="true">/</span>
             <h1 className="text-sm text-navy-500">Explore Map</h1>
           </div>
