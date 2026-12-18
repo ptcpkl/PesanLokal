@@ -2,7 +2,17 @@
 
 [Buka peta](https://pesan-local.vercel.app/explore) · [Cerita proyek](Dari-Peta-ke-Pelanggan.md) · [Instalasi lokal](SETUP.md)
 
-**Gunakan HP untuk perjalanan dan laptop untuk simulasi.** Peta tetap bisa dipakai untuk mencari usaha meskipun izin lokasi ditolak. Navigasi langsung membutuhkan posisi perangkat.
+**Rencanakan rute di laptop, iPhone, atau Android dengan atau tanpa GPS.** Hanya pelacakan langsung yang membutuhkan pembaruan lokasi akurat.
+
+## Pilih titik awal tanpa GPS
+
+1. Tekan tombol pin di atas tombol bidik pada peta. Kalau sudah memilih usaha, tekan **Rute → Pilih titik awal** atau **Pilih lokasi manual**.
+2. Ketik alamat beserta kotanya atau masukkan koordinat seperti `-6.600000, 106.800000` lalu tekan ikon pencarian. Pencarian alamat mencakup Indonesia. Kamu juga bisa mengetuk atau menggeser peta hingga pin berada di lokasi yang kamu inginkan.
+3. Periksa posisi pin dan tekan **Gunakan titik ini**. Jika rute sudah terbuka, jalur otomatis dihitung ulang. Jika belum, cari usaha dan pilih **Rute**. Titik pilihan tetap dipakai selama halaman peta terbuka, termasuk saat berganti moda.
+4. Tekan **Pratinjau rute**, lalu **Berikutnya** atau **Sebelumnya** untuk melihat belokan. Peta tidak melacak gerakan dalam pratinjau.
+5. Untuk beralih ke lokasi perangkat, keluar dari pratinjau dan tekan **GPS** di samping titik awal.
+
+Jika laptop hanya memberi lokasi perkiraan, cek angka galat dan koreksi pin sebelum berangkat. Titik awal manual tidak disimpan setelah halaman dimuat ulang. Alamat yang dicari dikirim ke Nominatim. Saat meminta rute, koordinat awal dan tujuan dikirim ke penyedia rute.
 
 ## Mulai dari HP
 
@@ -39,9 +49,9 @@ Ketiga titik ini menguji gerakan kamera. Karena titiknya belum tentu berada di g
 
 | Gejala | Langkah yang bisa dicoba |
 | --- | --- |
-| Tidak ada titik biru | Periksa izin lokasi sistem dan izin situs di browser. Muat ulang atau tekan tombol bidik pada peta. Jika perangkat tidak menyediakan lokasi, gunakan simulasi laptop. |
+| Tidak ada titik biru | Periksa izin lokasi sistem dan izin situs di browser. Muat ulang atau tekan tombol bidik pada peta. Tanpa akses lokasi, pilih pin secara manual. |
 | Peta lokal bisa dibuka di HP, GPS tidak aktif | Gunakan alamat HTTPS. Alamat HTTP jaringan lokal seperti 192.168.x.x dapat dibatasi browser. |
-| Lokasi belum akurat | Cari area terbuka dan tekan **Coba lagi**. Aplikasi menunggu akurasi 65 meter atau lebih baik untuk rute. |
+| Lokasi belum akurat | Cari area terbuka dan tekan **Coba lagi**. Pratinjau tetap tersedia. Pelacakan langsung memerlukan akurasi 65 meter atau lebih baik dan dukungan pembaruan posisi. |
 | Kamera berhenti atau tidak berputar | Tekan **Ikuti lokasi saya**, pastikan navigasi aktif, lalu bergerak beberapa meter. Posisi yang sama berulang kali tidak menunjukkan arah. |
 | DevTools tidak memperbarui koordinat | Pastikan tab yang diuji sama dengan tab DevTools. Gunakan Chrome atau Edge desktop dan periksa kembali izin lokasi. Mode layar HP saja hanya mengubah ukuran tampilan. |
 | Jalur tidak muncul | Periksa koneksi, pilih moda lain atau gunakan **Lanjutkan di Google Maps** bila tersedia. |

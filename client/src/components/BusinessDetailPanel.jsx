@@ -113,7 +113,7 @@ const stepIcon = (s) => {
 
 export default function BusinessDetailPanel({
   biz, category, userPos, hasPreciseLocation,
-  route, routing, routeError, routeMode, onRouteMode, onRoute, onClearRoute, onClose, onNearby, onLocate,
+  route, routing, routeError, routeMode, onRouteMode, onRoute, onClearRoute, onClose, onNearby, manual, onPickOrigin, onGPS,
   isSaved, onSaveFavorite, startInDirections = false, onPickAlt, onStartNav, focusStep, onFocusStep, onViewChange,
 }) {
   const { user } = useAuth();
@@ -171,7 +171,7 @@ export default function BusinessDetailPanel({
 
   // estimasi waktu per moda untuk ikon di tampilan petunjuk arah, seperti Google Maps
   useEffect(() => {
-    if (view !== 'directions' || !hasPreciseLocation || routing || route?.bizId !== biz.id) return undefined;
+    if (view !== 'directions' || routing || route?.bizId !== biz.id) return undefined;
     const ctrl = new AbortController();
     const to = [biz.latitude, biz.longitude];
     const active = route.mode === 'motorcycle' ? 'driving' : route.mode;
@@ -189,7 +189,7 @@ export default function BusinessDetailPanel({
 
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return;
       if (view !== 'place') setView('place');
       else onClose();
     };
@@ -220,7 +220,9 @@ export default function BusinessDetailPanel({
   const website = biz.website ?? biz.instagram ?? null;
 
   const gmapsPlace = `https://www.google.com/maps/search/?api=1&query=${biz.latitude},${biz.longitude}`;
-  const gmapsDir = `https://www.google.com/maps/dir/?api=1${hasPreciseLocation ? `&origin=${userPos[0]},${userPos[1]}` : ''}&destination=${biz.latitude},${biz.longitude}&travelmode=${googleTravelMode(routeMode)}`;
+  const startPoint = routeForThis ? route.origin : manual?.pos ?? (hasPreciseLocation ? userPos : null);
+  const originName = routeForThis ? route.start.label : manual?.label ?? (hasPreciseLocation ? 'Lokasi kamu' : 'Pilih titik awal');
+  const gmapsDir = `https://www.google.com/maps/dir/?api=1${startPoint ? `&origin=${startPoint[0]},${startPoint[1]}` : ''}&destination=${biz.latitude},${biz.longitude}&travelmode=${googleTravelMode(routeMode)}`;
   const shareUrl = `${window.location.origin}/explore?usaha=${biz.id}`;
   const shareText = `${biz.name}${biz.address ? ` — ${biz.address}` : ''}`;
 
@@ -439,7 +441,7 @@ export default function BusinessDetailPanel({
                       <span className="block text-xs text-navy-500 mt-0.5">
                         {routeForThis
                           ? `${fmtDistance(route.km)} lewat jalan · ${fmtDuration(route.min)} ${ROUTE_MODES.find((m) => m.key === route.mode)?.label.toLowerCase() ?? ''}`
-                          : `± ${fmtDistance(straight)} garis lurus ${hasPreciseLocation ? 'dari lokasimu' : 'dari titik perkiraan'}`}
+                          : `± ${fmtDistance(straight)} garis lurus ${manual ? 'dari titik pilihan' : hasPreciseLocation ? 'dari lokasimu' : 'dari titik perkiraan'}`}
                       </span>
                     </Row>
 
@@ -691,13 +693,13 @@ export default function BusinessDetailPanel({
 
         {/* ═══ TAMPILAN PETUNJUK ARAH ═══ */}
         {view === 'directions' && (
-          <motion.div key="dir" initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 16 }} transition={{ duration: 0.18 }} className="flex-1 flex flex-col overflow-hidden">
-            <div className="shrink-0 bg-white border-b border-blue-200 px-3 pt-3 pb-4">
+          <motion.div key="dir" initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 16 }} transition={{ duration: 0.18 }} className="flex-1 overflow-y-auto overscroll-contain">
+            <div className="bg-white border-b border-blue-200 px-2 pt-3 pb-3">
               <div className="flex items-center gap-1">
                 <button type="button" onClick={() => setView('place')} className="p-2 rounded-full hover:bg-blue-100 text-navy-700 transition-colors" aria-label="Kembali ke detail tempat">
                   <ArrowLeft size={19} />
                 </button>
-                <div className="flex-1 flex justify-around" role="radiogroup" aria-label="Moda transportasi">
+                <div className="flex-1 min-w-0 flex justify-around overflow-x-auto" role="radiogroup" aria-label="Moda transportasi">
                   {ROUTE_MODES.map((m) => (
                     <button
                       key={m.key}
@@ -705,7 +707,7 @@ export default function BusinessDetailPanel({
                       role="radio"
                       aria-checked={routeMode === m.key}
                       onClick={() => onRouteMode(m.key)}
-                      className={`flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-2xl transition-colors ${routeMode === m.key ? 'bg-blue-200 text-navy-800' : 'text-navy-500 hover:bg-blue-50'}`}
+                      className={`flex flex-col items-center gap-0.5 px-1 py-1.5 rounded-2xl transition-colors ${routeMode === m.key ? 'bg-blue-200 text-navy-800' : 'text-navy-500 hover:bg-blue-50'}`}
                       title={m.label}
                     >
                       <m.icon size={18} />
@@ -726,23 +728,21 @@ export default function BusinessDetailPanel({
                   <MapPin size={16} className="text-danger mb-2.5" />
                 </div>
                 <div className="flex-1 min-w-0 space-y-2">
-                  <div className="flex items-center gap-2 border border-blue-300 rounded-lg px-3 py-2">
-                    <span className="flex-1 min-w-0">
-                      <span className="block text-sm text-navy-800">Lokasi kamu</span>
-                      {!hasPreciseLocation && <span className="block text-[11px] text-yellow-600">Perkiraan — izin lokasi belum diberikan</span>}
-                    </span>
-                    {!hasPreciseLocation && (
-                      <button type="button" onClick={onLocate} className="shrink-0 flex items-center gap-1 text-[11px] font-bold text-info hover:underline">
-                        <LocateFixed size={13} /> Pakai GPS
-                      </button>
-                    )}
+                  <div className="flex items-center gap-1">
+                    <button type="button" onClick={onPickOrigin} aria-label="Pilih titik awal" className="flex-1 min-w-0 text-left rounded-xl bg-teal-50 border border-teal-200 px-3 py-2">
+                      <span className="block truncate text-sm font-semibold text-teal-900">{originName}</span>
+                      <span className="block text-xs text-teal-700">Alamat atau pin di peta</span>
+                    </button>
+                    <button type="button" onClick={onGPS} className="shrink-0 grid justify-items-center gap-1 px-2 py-1 text-xs font-semibold text-teal-800" aria-label="Pakai GPS">
+                      <LocateFixed size={17}/>GPS
+                    </button>
                   </div>
                   <div className="border border-blue-300 rounded-lg px-3 py-2 text-sm text-navy-800 truncate">{biz.name}</div>
                 </div>
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto bg-blue-50">
+            <div className="bg-blue-50">
               {routing && (
                 <div className="p-5 space-y-2" aria-live="polite">
                   <div className="h-5 w-32 rounded bg-blue-200 animate-pulse" />
@@ -752,9 +752,10 @@ export default function BusinessDetailPanel({
               )}
 
               {!routing && routeError?.bizId === biz.id && (
-                <div className="m-4 bg-white border border-danger/30 rounded-xl p-4">
-                  <p className="flex items-start gap-2 text-sm text-danger font-semibold"><CircleAlert size={16} className="shrink-0 mt-0.5" /> {routeError.message}</p>
-                  <div className="flex gap-2 mt-3">
+                <div className="m-3 bg-white border border-blue-200 rounded-xl p-4">
+                  <p className="flex items-start gap-2 text-sm text-slate-700 font-semibold"><CircleAlert size={16} className="shrink-0 mt-0.5" /> {routeError.message}</p>
+                  {routeError.location && <button onClick={onPickOrigin} className="w-full py-2 mt-3 rounded-full bg-teal-700 text-white font-semibold text-sm">Pilih lokasi manual</button>}
+                  <div className="flex flex-wrap gap-2 mt-3">
                     <button type="button" onClick={() => onRoute(biz, routeMode)} className="text-xs font-bold text-navy-700 border border-blue-300 hover:bg-blue-50 px-3 py-2 rounded-full transition-colors">Coba lagi</button>
                     <a href={gmapsDir} target="_blank" rel="noreferrer" className="text-xs font-bold text-blue-50 bg-navy-800 hover:bg-navy-700 px-3 py-2 rounded-full transition-colors">Buka di Google Maps</a>
                   </div>
@@ -763,6 +764,9 @@ export default function BusinessDetailPanel({
 
               {!routing && routeForThis && (
                 <div className="bg-white border-b border-blue-200">
+                  {route.start.previewOnly && <p className="px-4 py-3 bg-teal-50 text-xs text-teal-900">
+                    {manual ? 'Dari titik pilihan.' : 'Periksa titik awal perangkat.'} Untuk navigasi langsung, gunakan GPS yang akurat.
+                  </p>}
                   {/* pilihan rute ala Google Maps: tiap opsi dengan durasi, jarak, jalan utama */}
                   <ul className="divide-y divide-blue-100" role="radiogroup" aria-label="Pilihan rute">
                     {route.routes.map((r, i) => {
@@ -797,7 +801,7 @@ export default function BusinessDetailPanel({
                   {route.mode === 'motorcycle' && <p className="px-5 pb-2 text-[11px] text-navy-500">Estimasi motor memakai jalur kendaraan bermotor (profil mobil OSRM).</p>}
                   <div className="flex flex-wrap gap-2 px-5 py-3 border-t border-blue-100">
                     <button type="button" onClick={onStartNav} className="inline-flex items-center gap-1.5 bg-navy-800 hover:bg-navy-700 text-blue-50 text-xs font-bold px-4 py-2 rounded-full transition-colors">
-                      <Navigation size={13} /> Mulai navigasi
+                      <Navigation size={13} /> {route.start.previewOnly ? 'Pratinjau rute' : 'Mulai navigasi'}
                     </button>
                     <a href={gmapsDir} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 border border-blue-300 hover:bg-blue-50 text-navy-700 text-xs font-bold px-4 py-2 rounded-full transition-colors">
                       <ExternalLink size={13} /> Google Maps
@@ -820,7 +824,7 @@ export default function BusinessDetailPanel({
                         {stepsOpen && (
                           <motion.ol initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden pb-3">
                             <li className="flex items-center gap-3 px-5 py-2.5 text-sm text-navy-800">
-                              <span className="w-4 h-4 rounded-full border-[3px] border-info bg-white shrink-0" /> {hasPreciseLocation ? 'Lokasi kamu' : 'Titik perkiraan'}
+                              <span className="w-4 h-4 rounded-full border-[3px] border-info bg-white shrink-0" /> {originName}
                             </li>
                             {route.steps.map((s, i) => {
                               const Icon = stepIcon(s);

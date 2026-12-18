@@ -10,11 +10,15 @@ import { fmtDistance, fmtDuration, arrivalTime } from '../../lib/routing.js';
 import { openStatus } from '../../lib/place.js';
 import { ROUTE_MODES } from '../BusinessDetailPanel.jsx';
 
-export function MapControls({ onLocate, locating, following, onFitResults, canFit }) {
+export function MapControls({ onPickOrigin, manual, onLocate, locating, following, onFitResults, canFit }) {
   const map = useMap();
   const btn = 'w-10 h-10 flex items-center justify-center text-navy-700 hover:bg-blue-50 transition-colors';
   return (
     <div className="absolute bottom-[calc(1.5rem+env(safe-area-inset-bottom))] right-4 z-[1000] flex flex-col items-center gap-2">
+      <button type="button" onClick={onPickOrigin} aria-label="Atur titik awal" title={manual?.label ?? 'Atur titik awal tanpa GPS'}
+        className={`size-10 grid place-items-center rounded-xl shadow-lg ${manual ? 'bg-teal-700 text-white' : 'bg-white text-teal-800'}`}>
+        <MapPin size={19}/>
+      </button>
       {canFit && (
         <button type="button" onClick={onFitResults} className="w-10 h-10 rounded-xl bg-white shadow-lg shadow-navy-900/20 flex items-center justify-center text-navy-700 hover:bg-blue-50 transition-colors" aria-label="Tampilkan semua hasil" title="Tampilkan semua hasil">
           <Maximize2 size={17} />
@@ -114,7 +118,7 @@ export function RouteCard({ route, onPickAlt, onStart, onClose, gmapsUrl, classN
       )}
       <div className="flex gap-2 mt-3">
         <button type="button" onClick={onStart} className="flex-1 flex items-center justify-center gap-1.5 bg-navy-800 hover:bg-navy-700 text-blue-50 text-sm font-bold py-2.5 rounded-xl transition-colors">
-          <Navigation size={15} /> Mulai
+          <Navigation size={15} /> {route.start.previewOnly ? 'Pratinjau' : 'Mulai'}
         </button>
         <a href={gmapsUrl} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 border border-blue-300 hover:bg-blue-50 text-navy-700 text-sm font-bold px-3.5 rounded-xl transition-colors" title="Buka di Google Maps">
           <ExternalLink size={15} /> Google Maps
@@ -156,7 +160,7 @@ export function NavigationOverlay({ route, step, onStep, onExit, progress, messa
       </motion.div>
 
       <motion.div initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="absolute bottom-[calc(1rem+env(safe-area-inset-bottom))] inset-x-3 md:left-1/2 md:-translate-x-1/2 md:w-[28rem] z-[1250] bg-white rounded-2xl shadow-xl shadow-navy-900/30 p-3.5">
-        {!following && (
+        {!following && !route.start.previewOnly && (
           <button type="button" onClick={onResume} className="absolute -top-14 right-0 inline-flex items-center gap-2 rounded-full bg-navy-800 px-4 py-3 text-sm font-semibold text-white shadow-lg">
             <LocateFixed size={16} /> Ikuti lokasi saya
           </button>

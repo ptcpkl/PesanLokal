@@ -52,7 +52,7 @@ flowchart TD
 
 ### Dari koordinat ke instruksi
 
-- Saat pengguna meminta rute, browser mengambil posisi terbaru. Bila izin ditolak atau akurasi terlalu rendah, aplikasi menyediakan tombol coba lagi. Titik bawaan peta tidak dipakai sebagai titik keberangkatan.
+- Pengguna bisa memilih titik awal melalui alamat, koordinat, atau pin. Jika belum ada pilihan, browser mencoba mengambil lokasi perangkat. Titik manual dan posisi yang kurang akurat membuka pratinjau tanpa pelacakan. Titik bawaan tidak otomatis dipakai sebagai titik keberangkatan.
 - Kamera mengikuti posisi dan berputar mengikuti arah perjalanan saat navigasi aktif. Geser peta untuk melihat sekitar atau gunakan **Sebelumnya** dan **Berikutnya** untuk meninjau langkah. Tekan **Ikuti lokasi saya** untuk kembali ke posisi aktual.
 - Aplikasi mencocokkan pembacaan GPS dengan segmen jalan. Jarak ke belokan mengikuti panjang jalan sehingga tikungan ikut dihitung. Bagian rute yang telah dilewati berubah abu-abu.
 - Jika dua pembacaan yang cukup akurat berturut-turut berada di luar jalur, aplikasi meminta rute baru dari posisi terkini. Jeda minimal 15 detik antara permintaan ulang membantu mengurangi respons berlebihan terhadap sinyal yang meloncat.
