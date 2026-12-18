@@ -12,7 +12,14 @@ import notificationRoutes from './routes/notification.routes.js';
 import consumerRoutes from './routes/consumer.routes.js';
 
 export const app = express();
-const origins = (process.env.CLIENT_ORIGIN ?? 'http://localhost:5173').split(',').map(origin => origin.trim());
+const origins = (process.env.CLIENT_ORIGIN ?? 'http://localhost:5173').split(',').map(origin => origin.trim().replace(/\/+$/, ''));
+
+// Only this production API is paired with the PesanLokal frontend.
+// Keep custom origins and local/preview installations independent.
+if (process.env.VERCEL_ENV === 'production' &&
+    process.env.VERCEL_PROJECT_PRODUCTION_URL === 'umkm-edit-magi.vercel.app') {
+  origins.push('https://pesan-local.vercel.app');
+}
 
 if (process.env.VERCEL === '1') {
   app.set('trust proxy', 1);
