@@ -103,14 +103,6 @@ export default function SiteFooter() {
         </div>
 
         <div className="mt-12 grid grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr] gap-x-6 gap-y-8 border-t border-white/10 pt-6 text-sm">
-          <div className="col-span-2 lg:col-span-1 space-y-1.5 text-blue-300">
-            <p>Kelurahan pilot di Jakarta</p>
-            <p className="font-mono text-xs">6.20° S, 106.82° E</p>
-            <p className="flex items-center gap-2 font-mono text-xs">
-              <span className="relative flex w-2 h-2"><span className="absolute inset-0 rounded-full bg-success animate-ping opacity-70" /><span className="relative w-2 h-2 rounded-full bg-success" /></span>
-              {clock} WIB di Jakarta
-            </p>
-          </div>
           <div>
             <p className="font-mono text-[11px] text-blue-300/70 mb-2.5">(Halaman)</p>
             <nav aria-label="Footer" className="flex flex-col gap-1.5 font-semibold text-blue-50">
