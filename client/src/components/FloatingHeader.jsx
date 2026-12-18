@@ -1,3 +1,4 @@
+import BrandLogo from './BrandLogo.jsx';
 import { Link } from 'react-router-dom';
 import BackButton from './BackButton.jsx';
 import ProfileMenu from './ProfileMenu.jsx';
@@ -9,7 +10,7 @@ export default function FloatingHeader({ label, backTo = '/', onBack, className 
       <nav aria-label="Navigasi peta" className="pointer-events-auto flex items-center h-11 pr-4 bg-white/95 backdrop-blur rounded-xl ring-1 ring-navy-900/10 shadow-sm">
         <BackButton fallback={backTo} onClick={onBack} label="" variant="ghost" className="!min-h-0 h-11 !px-3 !rounded-r-none" />
         <span className="w-px h-5 bg-blue-200" aria-hidden="true" />
-        <Link to="/" className="pl-3 flex items-center" aria-label="PesanLokal"><img src="/pesanlokal-logo.svg" alt="PesanLokal" className="h-8 w-auto max-w-[180px] object-contain" /></Link>
+        <Link to="/" className="pl-3 flex items-center" aria-label="PesanLokal"><BrandLogo className="w-28" /></Link>
         {label && (
           <>
             <span className="hidden sm:inline mx-2 text-blue-300" aria-hidden="true">/</span>

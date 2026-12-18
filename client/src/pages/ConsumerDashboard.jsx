@@ -1,8 +1,9 @@
+import BrandLogo from '../components/BrandLogo.jsx';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import {
-  MapPin, Search, X, UserRound, Mail, Phone, ShieldCheck, Pencil, Save, Loader2,
+  Search, X, UserRound, Mail, Phone, ShieldCheck, Pencil, Save, Loader2,
   Store, ChevronRight, Heart, History, Bell, Star, ArrowLeft, Trash2, Tag, Info,
 } from 'lucide-react';
 import ProfileMenu, { Avatar } from '../components/ProfileMenu.jsx';
@@ -88,8 +89,7 @@ export default function ConsumerDashboard() {
           ) : (
             <>
               <Link to="/" className="flex shrink-0 items-center gap-2 font-heading text-lg font-extrabold text-navy-800">
-                <span className="rounded-full bg-yellow-500 p-1.5"><MapPin size={17}/></span>
-                <span>PesanLokal<span className="text-yellow-500">.</span></span>
+                <BrandLogo className="w-32 sm:w-36" />
               </Link>
               <div className="mx-auto hidden items-center gap-6 text-sm font-semibold text-navy-600 lg:flex xl:gap-7">
                 <Link to="/explore" className="transition-colors hover:text-yellow-600">Peta Usaha</Link>

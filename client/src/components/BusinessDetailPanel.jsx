@@ -171,16 +171,19 @@ export default function BusinessDetailPanel({
 
   // estimasi waktu per moda untuk ikon di tampilan petunjuk arah, seperti Google Maps
   useEffect(() => {
-    if (view !== 'directions') return undefined;
+    if (view !== 'directions' || !hasPreciseLocation || routing || route?.bizId !== biz.id) return undefined;
     const ctrl = new AbortController();
     const to = [biz.latitude, biz.longitude];
+    const active = route.mode === 'motorcycle' ? 'driving' : route.mode;
+    setEstimates({ [active]: route.min, ...(active === 'driving' ? { motorcycle: route.min } : {}) });
     ['driving', 'cycling', 'walking'].forEach((mode) => {
-      fetchRoute(userPos, to, mode, { signal: ctrl.signal })
+      if (mode === active) return;
+      fetchRoute(route.origin ?? userPos, to, mode, { signal: ctrl.signal })
         .then((r) => r && setEstimates((e) => ({ ...e, [mode]: r.min, ...(mode === 'driving' ? { motorcycle: r.min } : {}) })))
         .catch(() => {});
     });
     return () => ctrl.abort();
-  }, [view, biz, userPos]);
+  }, [view, biz, userPos, hasPreciseLocation, routing, route]);
 
   useEffect(() => { onViewChange?.(view); }, [view, onViewChange]);
 
@@ -217,7 +220,7 @@ export default function BusinessDetailPanel({
   const website = biz.website ?? biz.instagram ?? null;
 
   const gmapsPlace = `https://www.google.com/maps/search/?api=1&query=${biz.latitude},${biz.longitude}`;
-  const gmapsDir = `https://www.google.com/maps/dir/?api=1&origin=${userPos[0]},${userPos[1]}&destination=${biz.latitude},${biz.longitude}&travelmode=${googleTravelMode(routeMode)}`;
+  const gmapsDir = `https://www.google.com/maps/dir/?api=1${hasPreciseLocation ? `&origin=${userPos[0]},${userPos[1]}` : ''}&destination=${biz.latitude},${biz.longitude}&travelmode=${googleTravelMode(routeMode)}`;
   const shareUrl = `${window.location.origin}/explore?usaha=${biz.id}`;
   const shareText = `${biz.name}${biz.address ? ` — ${biz.address}` : ''}`;
 
@@ -317,7 +320,7 @@ export default function BusinessDetailPanel({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 40 }}
       transition={{ duration: 0.22, ease: 'easeOut' }}
-      className="relative h-full bg-white flex flex-col overflow-hidden"
+      className="relative h-full min-h-0 bg-white flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom)] md:pb-0"
       aria-label={`Detail ${biz.name}`}
     >
       <AnimatePresence mode="wait" initial={false}>
@@ -325,7 +328,7 @@ export default function BusinessDetailPanel({
         {view === 'place' && (
           <motion.div key="place" initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }} transition={{ duration: 0.18 }} className="flex-1 overflow-y-auto" onScroll={(e) => setStuck(e.currentTarget.scrollTop > 120)}>
             {/* kotak pencarian menempel di atas saat digulir; latar putih muncul setelah foto lewat */}
-            <div className="sticky top-0 z-20 h-0">
+            <div className="hidden md:block sticky top-0 z-20 h-0">
               <div className={`absolute inset-x-0 top-0 h-[68px] bg-white border-b border-blue-200 transition-opacity duration-200 ${stuck ? 'opacity-100' : 'opacity-0'}`} aria-hidden="true" />
               <div className={`absolute top-3 inset-x-3 flex items-center h-11 bg-white rounded-xl px-1 ring-1 transition-shadow duration-200 ${stuck ? 'ring-blue-200' : 'ring-navy-900/10 shadow-lg shadow-navy-900/15'}`}>
                 <button type="button" onClick={onClose} className="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-blue-100 text-navy-700 transition-colors" aria-label="Kembali ke hasil pencarian">
@@ -336,11 +339,11 @@ export default function BusinessDetailPanel({
                 <input
                   id="panel-search"
                   value={search || biz.name}
-                  onChange={(e) => { onSearch(e.target.value); onClose(); }}
+                  onChange={(e) => { onSearch(e.target.value); onClose(e.target.value); }}
                   onFocus={(e) => e.target.select()}
                   className="flex-1 min-w-0 bg-transparent outline-none text-sm text-navy-800 px-2"
                 />
-                <button type="button" onClick={() => { onSearch(''); onClose(); }} className="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-blue-100 text-navy-500 transition-colors" aria-label="Hapus pencarian dan tutup">
+                <button type="button" onClick={() => { onSearch(''); onClose(''); }} className="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-blue-100 text-navy-500 transition-colors" aria-label="Hapus pencarian dan tutup">
                   <X size={17} />
                 </button>
               </div>

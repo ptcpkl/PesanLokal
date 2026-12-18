@@ -1,6 +1,7 @@
+import BrandLogo from '../BrandLogo.jsx';
 import { useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { MapPin, Heart, History, Bell } from 'lucide-react';
+import { Heart, History, Bell } from 'lucide-react';
 import BackButton from '../BackButton.jsx';
 import { gsap, useGSAP, splitLines, prefersReducedMotion, EASE_OUT } from '../../lib/gsap.js';
 
@@ -60,8 +61,7 @@ function AuthStage({ title, accent, subtitle }) {
 
       <div className="relative flex items-center justify-between gap-3 px-6 sm:px-10 pt-6 lg:pt-9">
         <Link to="/" className="flex items-center gap-2 font-heading font-extrabold text-lg">
-          <span className="bg-yellow-500 text-navy-900 p-1.5 rounded-full"><MapPin size={16} /></span>
-          <span>PesanLokal<span className="text-yellow-500">.</span></span>
+          <BrandLogo dark className="w-32 sm:w-36" />
         </Link>
         <BackButton fallback="/" variant="dark" className="!bg-white/10 !border-white/15 hover:!bg-white/20" />
       </div>

@@ -85,8 +85,8 @@ Aplikasi memiliki **tepat satu admin**, dibuat oleh `npm run db:seed-admin` (jug
 
 | Method dan path | Akses | Fungsi |
 | --- | --- | --- |
-| `GET /businesses?lat=-7.978&lng=112.631&radius=5` | Publik | Usaha tayang terdekat; radius 0–25 km (harus lebih dari nol), maksimal 50 hasil. |
-| `GET /businesses/search?q=warung&lat=-7.978&lng=112.631&radius=10` | Publik | Pencarian pintar; `{parsed, results}`. |
+| `GET /businesses?lat=-7.978&lng=112.631` | Publik | Semua usaha tayang diurutkan menurut jarak. |
+| `GET /businesses/search?q=warung&lat=-7.978&lng=112.631` | Publik | Pencarian tanpa batas radius pada 500 usaha terdekat, maksimal 100 hasil. `{parsed, results}`. |
 | `GET /businesses/:id` | Publik | Detail usaha yang tayang. |
 | `GET /businesses/mine` | Login | Semua usaha milik akun, status/reason, metrik, jumlah ulasan/laporan. |
 | `POST /businesses` | Login | Menyimpan pendaftaran usaha; HTTP 201, biasanya `pending`. |

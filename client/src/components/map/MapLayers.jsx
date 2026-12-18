@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Marker, Polyline, Tooltip, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import { fmtDistance, fmtDuration } from '../../lib/routing.js';
@@ -225,14 +225,16 @@ const destIcon = L.divIcon({
 });
 
 // rute utama tebal dengan garis tepi, alternatif abu-biru yang bisa diklik, label durasi, titik manuver
-export function RouteLayer({ route, origin, onPickAlt, focusStep, onStep }) {
+export function RouteLayer({ route, navigating, progress, origin, onPickAlt, focusStep, onStep }) {
   const zoom = useZoom();
   if (!route) return null;
   const st = MODE_STYLE[route.mode] ?? MODE_STYLE.driving;
-  const alts = route.routes.map((r, i) => ({ r, i })).filter(({ i }) => i !== route.active);
+  const alts = navigating ? [] : route.routes.map((r, i) => ({ r, i })).filter(({ i }) => i !== route.active);
   const mid = (coords, f) => coords[Math.floor(coords.length * f)] ?? coords[0];
   const end = route.coords[route.coords.length - 1];
   const start = route.coords[0];
+  const tracked = navigating && progress && !progress.offRoute;
+  const ahead = tracked ? [progress.point, ...route.coords.slice(progress.segment)] : route.coords;
 
   return (
     <>
@@ -242,19 +244,20 @@ export function RouteLayer({ route, origin, onPickAlt, focusStep, onStep }) {
       {alts.map(({ r, i }) => (
         <Polyline key={`alt-${i}`} positions={r.coords} pathOptions={{ color: '#BCD0E6', weight: 6, opacity: 1, lineCap: 'round', dashArray: st.dash }} eventHandlers={{ click: () => onPickAlt(i) }} />
       ))}
-      <Polyline positions={route.coords} pathOptions={{ color: '#0F1E3D', weight: 11, opacity: 0.9, lineCap: 'round', lineJoin: 'round' }} interactive={false} />
-      <Polyline positions={route.coords} pathOptions={{ color: st.color, weight: 7, opacity: 1, lineCap: 'round', lineJoin: 'round', dashArray: st.dash }} interactive={false} />
+      {tracked && <Polyline positions={route.coords} pathOptions={{ color: '#8798AD', weight: 6 }} interactive={false} />}
+      <Polyline positions={ahead} pathOptions={{ color: '#0F1E3D', weight: 11, opacity: 0.9, lineCap: 'round', lineJoin: 'round' }} interactive={false} />
+      <Polyline positions={ahead} pathOptions={{ color: st.color, weight: 7, opacity: 1, lineCap: 'round', lineJoin: 'round', dashArray: st.dash }} interactive={false} />
 
       {/* sambungan jalan kaki dari titik jalan terdekat ke lokasi sebenarnya */}
-      <Polyline positions={[origin, start]} pathOptions={{ color: '#6D84A3', weight: 3, dashArray: '2 6', opacity: 0.9 }} interactive={false} />
+      {!navigating && <Polyline positions={[origin, start]} pathOptions={{ color: '#6D84A3', weight: 3, dashArray: '2 6', opacity: 0.9 }} interactive={false} />}
       <Polyline positions={[end, route.dest]} pathOptions={{ color: '#6D84A3', weight: 3, dashArray: '2 6', opacity: 0.9 }} interactive={false} />
-      <Marker position={end} icon={destIcon} interactive={false} zIndexOffset={900} />
+      <Marker position={route.dest} icon={destIcon} interactive={false} zIndexOffset={900} />
 
-      {zoom >= 15 && route.steps.map((s, i) => (
+      {zoom >= 15 && route.steps.map((s, i) => (!navigating || i === focusStep) && (
         <Marker key={`st-${i}`} position={s.at} icon={stepIcon(i === focusStep)} zIndexOffset={i === focusStep ? 950 : 500} eventHandlers={{ click: () => onStep?.(i) }} title={s.text} />
       ))}
 
-      <Marker position={mid(route.coords, 0.5)} icon={labelIcon(fmtDuration(route.min), fmtDistance(route.km), true)} interactive={false} zIndexOffset={1100} />
+      {!navigating && <Marker position={mid(route.coords, 0.5)} icon={labelIcon(fmtDuration(route.min), fmtDistance(route.km), true)} interactive={false} zIndexOffset={1100} />}
       {alts.map(({ r, i }) => {
         const diff = r.min - route.min;
         return (
@@ -275,11 +278,12 @@ export function RouteLayer({ route, origin, onPickAlt, focusStep, onStep }) {
 // perbesar/geser peta agar semua hasil pencarian terlihat (dipicu saat kueri dikirim)
 export function FitResults({ trigger, points, padding }) {
   const map = useMap();
+  const applied = useRef(null);
   useEffect(() => {
-    if (!trigger || !points.length) return;
+    if (!trigger || !points.length || applied.current === trigger) return;
+    applied.current = trigger;
     if (points.length === 1) map.flyTo(points[0], 16, { duration: 0.6 });
     else map.flyToBounds(L.latLngBounds(points), { ...padding, maxZoom: 17, duration: 0.6 });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [trigger]);
+  }, [map, trigger, points, padding]);
   return null;
 }
