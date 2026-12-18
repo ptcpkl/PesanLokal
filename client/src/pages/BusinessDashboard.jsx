@@ -1,3 +1,5 @@
+import { DateField, TimeField } from '../components/DateTimeFields';
+import SelectMenu from '../components/SelectMenu';
 import BrandLogo from '../components/BrandLogo.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -8,7 +10,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   Eye, Search, PhoneCall, Megaphone, X, CheckCircle2, Hourglass, BadgeCheck, Ban, PencilLine, Plus, Home, RadioTower, Store,
   MessageSquare, MapPin, ArrowRight, Star, Trash2, Phone, Globe, AtSign, Wallet, ChevronRight, Sparkles,
-  Loader2, AlertTriangle, FileClock, MoreHorizontal, ExternalLink, ChevronDown,
+  Loader2, AlertTriangle, FileClock, MoreHorizontal, ExternalLink,
 } from 'lucide-react';
 import ProfileMenu from '../components/ProfileMenu.jsx';
 import MenuManagerModal from '../components/MenuManagerModal.jsx';
@@ -335,17 +337,21 @@ function ConfirmDelete({ b, busy, onCancel, onConfirm }) {
 
 function PromoModal({ b, onClose, onSave }) {
   const [text, setText] = useState(b.promo ?? '');
+  const [expires, setExpires] = useState(Boolean(b.promo_until));
   const [until, setUntil] = useState(() => {
     if (!b.promo_until) return '';
     const date = new Date(b.promo_until);
     return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   });
+  const [endTime, setEndTime] = useState(until.slice(11) || '23:59');
   const [busy, setBusy] = useState(false);
   const submit = async (e) => {
     e.preventDefault();
+    if (expires && !until) return;
     setBusy(true);
     try {
-      await onSave(text.trim() || null, until ? new Date(until).toISOString() : null);
+      const end = expires ? new Date(until.slice(0, 10) + 'T' + endTime).toISOString() : null;
+      await onSave(text.trim() || null, end);
       onClose();
     } catch { /* dashboard menampilkan kegagalan penyimpanan */ } finally {
       setBusy(false);
@@ -353,7 +359,7 @@ function PromoModal({ b, onClose, onSave }) {
   };
   return (
     <motion.div className="fixed inset-0 z-[1400] bg-navy-900/50 flex items-center justify-center p-5" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-      <motion.form role="dialog" aria-modal="true" aria-label="Pasang promo" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.97 }} transition={{ duration: 0.22 }} onSubmit={submit} className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl">
+      <motion.form role="dialog" aria-modal="true" aria-label="Pasang promo" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.97 }} transition={{ duration: 0.22 }} onSubmit={submit} className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl max-h-[90dvh] overflow-y-auto">
         <div className="flex items-center justify-between">
           <h3 className="font-heading font-bold text-lg text-navy-800">Pasang Promo ✨</h3>
           <button type="button" onClick={onClose} className="text-navy-500 hover:text-navy-800" aria-label="Tutup"><X size={20} /></button>
@@ -369,17 +375,23 @@ function PromoModal({ b, onClose, onSave }) {
         />
         <p className="text-[10px] text-navy-500 text-right mt-1 font-data">{text.length}/80</p>
         {b.source === 'api' && (
-          <label className="block mt-3 text-xs font-bold text-navy-700">
-            Berakhir pada
-            <input type="datetime-local" value={until} onChange={e => setUntil(e.target.value)}
-              className="w-full mt-1 border border-blue-300 rounded-xl px-3 py-2" />
-          </label>
+          <div className="mt-3 space-y-2">
+            <label className="flex items-center gap-2 text-xs font-bold text-navy-700">
+              <input type="checkbox" checked={expires} onChange={e => setExpires(e.target.checked)}/>
+              Atur waktu berakhir promo
+            </label>
+            {expires && <>
+              <DateField future value={until.slice(0, 10)} onChange={setUntil}/>
+              <TimeField label="Jam akhir promo" value={endTime} onChange={setEndTime}/>
+              {!until && <p className="text-xs text-navy-600">Pilih tanggal lengkap untuk melanjutkan.</p>}
+            </>}
+          </div>
         )}
         <div className="flex gap-2 mt-3">
           {b.promo && (
             <button type="button" disabled={busy} onClick={async () => { setBusy(true); try { await onSave(null, null); onClose(); } catch { /* dashboard menampilkan kegagalan */ } finally { setBusy(false); } }} className="px-4 bg-blue-100 hover:bg-blue-200 text-navy-700 text-sm font-bold rounded-xl transition-colors">Hapus promo</button>
           )}
-          <button type="submit" disabled={busy} className="flex-1 inline-flex items-center justify-center gap-1.5 bg-yellow-500 hover:bg-yellow-400 text-navy-800 font-heading font-bold py-3 rounded-xl transition-colors disabled:opacity-60">
+          <button type="submit" disabled={busy || (expires && !until)} className="flex-1 inline-flex items-center justify-center gap-1.5 bg-yellow-500 hover:bg-yellow-400 text-navy-800 font-heading font-bold py-3 rounded-xl transition-colors disabled:opacity-60">
             {busy && <Loader2 size={15} className="animate-spin" />} Tayangkan Promo
           </button>
         </div>
@@ -1023,13 +1035,9 @@ export default function BusinessDashboard() {
                     <section className="lg:col-span-8 bg-white border border-blue-200 rounded-2xl overflow-hidden">
                       <div className="flex items-center gap-2 px-5 py-3.5 border-b border-blue-100">
                         <p className="font-heading font-bold text-sm mr-auto">Ulasan konsumen</p>
-                        <div className="relative">
-                          <select value={revBiz} onChange={(e) => setRevBiz(e.target.value)} className="appearance-none bg-blue-50 ring-1 ring-blue-200 rounded-lg pl-3 pr-8 py-1.5 text-xs font-semibold outline-none" aria-label="Filter usaha">
-                            <option value="semua">Semua usaha</option>
-                            {live.map((b) => <option key={b.key} value={b.key}>{b.name}</option>)}
-                          </select>
-                          <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-navy-500" />
-                        </div>
+                        <SelectMenu label="Filter usaha" value={revBiz} onChange={setRevBiz}
+                          options={[['semua', 'Semua usaha'], ...live.map(b => [b.key, b.name])]}
+                          className="flex items-center gap-2 max-w-[55%] bg-blue-50 ring-1 ring-blue-200 rounded-xl px-3 py-2 text-xs font-semibold text-navy-800"/>
                       </div>
                       {(() => {
                         const rs = reviews.filter((r) => revBiz === 'semua' || r.bizKey === revBiz);
