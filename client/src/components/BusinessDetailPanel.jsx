@@ -77,8 +77,8 @@ function Row({ icon: Icon, children, onClick, href, action, actionLabel, onActio
 
 function RoundAction({ icon: Icon, label, onClick, href, active, primary }) {
   const circle = `w-11 h-11 rounded-full flex items-center justify-center transition-colors ${
-    primary ? 'bg-[#007c83] text-white group-hover:bg-teal-800'
-      : active ? 'bg-teal-700 text-white' : 'bg-cyan-100 text-teal-800 group-hover:bg-cyan-200'
+    primary ? 'bg-navy-800 text-yellow-500 group-hover:bg-navy-700'
+      : active ? 'bg-navy-700 text-white' : 'bg-blue-100 text-navy-800 group-hover:bg-blue-200'
   }`;
   const inner = (
     <>
@@ -117,6 +117,8 @@ export default function BusinessDetailPanel({
   isSaved, onSaveFavorite, startInDirections = false, onPickAlt, onStartNav, focusStep, onFocusStep, onViewChange,
 }) {
   const { user } = useAuth();
+  const photo = biz.photo || biz.photo_url;
+  const [failedPhoto, setFailedPhoto] = useState(null);
   const [view, setView] = useState(startInDirections ? 'directions' : 'place');
   const [tab, setTab] = useState('ringkasan');
 
@@ -334,10 +336,10 @@ export default function BusinessDetailPanel({
                 className="absolute top-3 right-3 grid place-items-center size-9 rounded-full shadow-md bg-white text-slate-800 hover:bg-slate-100"><X size={18}/></button>
             </div>
             <div className="relative h-48 md:h-60 bg-blue-100">
-              {biz.photo || biz.photo_url ? (
-                <img src={biz.photo ?? biz.photo_url} alt={`Foto ${biz.name}`} className="w-full h-full object-cover" />
+              {photo && photo !== failedPhoto ? (
+                <img src={photo} onError={() => setFailedPhoto(photo)} alt={`Foto ${biz.name}`} className="w-full h-full object-cover" />
               ) : (
-                <div className="w-full h-full flex items-center justify-center text-6xl">{category.emoji}</div>
+                <div className="w-full h-full flex items-center justify-center bg-navy-800 text-yellow-500"><Store size={58} strokeWidth={1.5}/></div>
               )}
             </div>
 
@@ -368,10 +370,10 @@ export default function BusinessDetailPanel({
                   role="tab"
                   aria-selected={tab === t.key}
                   onClick={() => setTab(t.key)}
-                  className={`relative flex-1 py-3 text-sm font-semibold transition-colors ${tab === t.key ? 'text-[#007c83]' : 'text-navy-500 hover:text-navy-700'}`}
+                  className={`relative flex-1 py-3 text-sm font-semibold transition-colors ${tab === t.key ? 'text-navy-800' : 'text-navy-500 hover:text-navy-700'}`}
                 >
                   {t.label}
-                  {tab === t.key && <motion.span layoutId="place-tab" className="absolute bottom-0 inset-x-4 h-[3px] bg-[#007c83] rounded-t-full" />}
+                  {tab === t.key && <motion.span layoutId="place-tab" className="absolute bottom-0 inset-x-4 h-[3px] bg-navy-800 rounded-t-full" />}
                 </button>
               ))}
             </div>
@@ -729,11 +731,11 @@ export default function BusinessDetailPanel({
                 </div>
                 <div className="flex-1 min-w-0 space-y-2">
                   <div className="flex items-center gap-1">
-                    <button type="button" onClick={onPickOrigin} aria-label="Pilih titik awal" className="flex-1 min-w-0 text-left rounded-xl bg-teal-50 border border-teal-200 px-3 py-2">
-                      <span className="block truncate text-sm font-semibold text-teal-900">{originName}</span>
-                      <span className="block text-xs text-teal-700">Isi manual tanpa GPS</span>
+                    <button type="button" onClick={onPickOrigin} aria-label="Pilih titik awal" className="flex-1 min-w-0 text-left rounded-xl bg-blue-50 border border-blue-300 px-3 py-2">
+                      <span className="block truncate text-sm font-semibold text-navy-900">{originName}</span>
+                      <span className="block text-xs text-navy-700">Isi manual tanpa GPS</span>
                     </button>
-                    <button type="button" onClick={onGPS} className="shrink-0 grid justify-items-center gap-1 px-2 py-1 text-xs font-semibold text-teal-800" aria-label="Pakai GPS">
+                    <button type="button" onClick={onGPS} className="shrink-0 grid justify-items-center gap-1 px-2 py-1 text-xs font-semibold text-navy-800" aria-label="Pakai GPS">
                       <LocateFixed size={17}/>GPS
                     </button>
                   </div>
@@ -754,7 +756,7 @@ export default function BusinessDetailPanel({
               {!routing && routeError?.bizId === biz.id && (
                 <div className="m-3 bg-white border border-blue-200 rounded-xl p-4">
                   <p className="flex items-start gap-2 text-sm text-slate-700 font-semibold"><CircleAlert size={16} className="shrink-0 mt-0.5" /> {routeError.message}</p>
-                  {routeError.location && <button onClick={onPickOrigin} className="w-full py-2 mt-3 rounded-full bg-teal-700 text-white font-semibold text-sm">Pilih lokasi manual</button>}
+                  {routeError.location && <button onClick={onPickOrigin} className="w-full py-2 mt-3 rounded-full bg-navy-700 text-white font-semibold text-sm">Pilih lokasi manual</button>}
                   <div className="flex flex-wrap gap-2 mt-3">
                     <button type="button" onClick={routeError.location ? onGPS : () => onRoute(biz, routeMode)} className="text-xs font-bold text-navy-700 border border-blue-300 hover:bg-blue-50 px-3 py-2 rounded-full transition-colors">Coba lagi</button>
                     <a href={gmapsDir} target="_blank" rel="noreferrer" className="text-xs font-bold text-blue-50 bg-navy-800 hover:bg-navy-700 px-3 py-2 rounded-full transition-colors">Buka di Google Maps</a>
@@ -764,7 +766,7 @@ export default function BusinessDetailPanel({
 
               {!routing && routeForThis && (
                 <div className="bg-white border-b border-blue-200">
-                  {route.start.previewOnly && <p className="px-4 py-3 bg-teal-50 text-xs text-teal-900">
+                  {route.start.previewOnly && <p className="px-4 py-3 bg-blue-50 text-xs text-navy-900">
                     {manual ? 'Dari titik pilihan.' : 'Periksa titik awal perangkat.'} Untuk navigasi langsung, gunakan GPS yang akurat.
                   </p>}
                   {/* pilihan rute ala Google Maps: tiap opsi dengan durasi, jarak, jalan utama */}

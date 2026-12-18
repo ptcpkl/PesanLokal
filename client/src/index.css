@@ -339,9 +339,9 @@ input:-webkit-autofill:focus {
 .pl-pin-dot { position: absolute; right: 1px; top: 1px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; }
 .pl-pin-fav { position: absolute; left: -4px; top: -4px; width: 16px; height: 16px; border-radius: 50%; background: var(--color-danger); color: #fff; font-size: 9px; line-height: 13px; text-align: center; border: 1.5px solid #fff; }
 .pl-pin-label { position: absolute; left: calc(100% + 2px); top: 18%; white-space: nowrap; font: 700 12px/1.2 Inter, sans-serif; color: var(--color-navy-800); text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff, 0 0 3px #fff; pointer-events: none; }
-.pl-pin-label.is-sel { font-size: 13px; color: #ad241d; }
+.pl-pin-label.is-sel { font-size: 13px; color: var(--color-navy-800); background: var(--color-yellow-500); text-shadow: none; border-radius: 999px; padding: 4px 10px; }
 @keyframes pin-drop { 0% { transform: translateY(-14px) scale(.9); } 60% { transform: translateY(2px); } 100% { transform: none; } }
-.pl-cluster { display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #007c83; color: #fff; font: 800 13px Inter, sans-serif; border: 3px solid #fff; box-shadow: 0 0 0 5px rgba(15, 30, 61, .18), 0 4px 10px rgba(10, 20, 40, .3); cursor: pointer; transition: transform .15s; }
+.pl-cluster { display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--color-navy-800); color: #fff; font: 800 13px Inter, sans-serif; border: 3px solid #fff; box-shadow: 0 0 0 5px rgba(15, 30, 61, .18), 0 4px 10px rgba(10, 20, 40, .3); cursor: pointer; transition: transform .15s; }
 .pl-cluster:hover { transform: scale(1.08); }
 .leaflet-tooltip.pl-tip { padding: 8px; border-radius: 12px; border: 0; box-shadow: 0 8px 24px rgba(10, 20, 40, .22); }
 .leaflet-tooltip.pl-tip::before { border-top-color: #fff; }
@@ -376,8 +376,8 @@ a[aria-current="location"] {
   }
   input[type="radio"] { border-radius: 50%; }
   input:is([type="checkbox"], [type="radio"]):checked {
-    background-color: #007c83;
-    border-color: #007c83;
+    background-color: var(--color-navy-800);
+    border-color: var(--color-navy-800);
   }
   input[type="checkbox"]:checked::before {
     content: "";

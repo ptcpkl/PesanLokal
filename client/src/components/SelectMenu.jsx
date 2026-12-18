@@ -80,7 +80,7 @@ export default function SelectMenu({ label, options, value, onChange, className,
       aria-invalid={invalid || undefined} aria-controls={open ? id : undefined}
       aria-activedescendant={open ? id + cursor : undefined} onKeyDown={keyDown}
       onClick={() => setCursor(open ? null : Math.max(0, selected))}
-      className={className + ' focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600'}>
+      className={className + ' focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy-600'}>
       {Icon && <Icon size={15}/>}
       <span className="truncate">{options[selected]?.[1] ?? label}</span>
       <ChevronDown size={compact ? 12 : 14} className={'shrink-0 transition-transform ' + (open ? 'rotate-180' : '')}/>
@@ -92,7 +92,7 @@ export default function SelectMenu({ label, options, value, onChange, className,
           <div key={key} id={id + i} role="option" aria-selected={selected === i}
             onMouseDown={e => e.preventDefault()} onClick={() => choose(i)}
             className={'flex items-center justify-between gap-2 min-h-11 px-3 rounded-xl cursor-pointer hover:bg-blue-100 ' +
-              (cursor === i ? 'bg-blue-100 ' : '') + (selected === i ? 'font-bold text-teal-700' : '')}>
+              (cursor === i ? 'bg-blue-100 ' : '') + (selected === i ? 'font-bold text-navy-700' : '')}>
             <span className="break-words min-w-0">{name}</span>{selected === i && <Check size={16} className="shrink-0"/>}
           </div>
         ))}

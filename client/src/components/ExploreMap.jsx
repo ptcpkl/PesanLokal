@@ -10,7 +10,7 @@ import 'leaflet/dist/leaflet.css';
 import axios from 'axios';
 import { motion, AnimatePresence } from 'motion/react';
 import { Star, Navigation, X, Search, List, AlertTriangle, ChevronLeft, ChevronRight, Tag, Radar } from 'lucide-react';
-import { Utensils, Coffee, ShoppingBag, Wrench, CakeSlice, Shirt, Scissors, Share2, UserRound, Clock3, Bookmark, Banknote, SlidersHorizontal } from 'lucide-react';
+import { Store, Utensils, Coffee, ShoppingBag, Wrench, CakeSlice, Shirt, Scissors, Share2, UserRound, Clock3, Bookmark, Banknote, SlidersHorizontal } from 'lucide-react';
 import ProfileMenu from './ProfileMenu.jsx';
 import BusinessDetailPanel, { googleTravelMode } from './BusinessDetailPanel.jsx';
 import SmartSearchHints from './SmartSearchHints.jsx';
@@ -132,8 +132,9 @@ function Stars({ value }) {
   );
 }
 
-// kartu hasil ala daftar Google Maps: teks kiri, foto kanan, tombol rute
 function BusinessListItem({ biz, active, distance, why, rank, onClick, onRoute, onHover }) {
+  const [failedPhoto, setFailedPhoto] = useState(null);
+  const photo = biz.photo || biz.photo_url;
   const st = openStatus(biz.open_hours, biz.is_open);
   const cat = catOf(biz.category);
   return (
@@ -146,11 +147,11 @@ function BusinessListItem({ biz, active, distance, why, rank, onClick, onRoute, 
       onFocus={() => onHover(biz.id)}
       onBlur={() => onHover(null)}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } }}
-      className={`w-full text-left px-5 py-4 border-b border-slate-200 transition-colors cursor-pointer ${active ? 'bg-slate-100' : 'bg-white hover:bg-slate-50'}`}
+      className={`text-left px-4 py-4 mx-3 mb-3 rounded-3xl border transition-colors cursor-pointer ${active ? 'bg-blue-100 border-navy-600 shadow-[inset_4px_0_0_#FFC914]' : 'bg-white border-blue-200 hover:border-blue-400 hover:shadow-plate'}`}
     >
       <div className="flex gap-3">
         <div className="min-w-0 flex-1">
-          <p className="font-semibold text-base text-slate-900 leading-tight">
+          <p className="font-heading font-bold text-base text-navy-800 leading-tight">
             {rank != null && <span className="text-navy-500 font-semibold mr-1">{rank}.</span>}{biz.name}
           </p>
           {biz.price_range?.min != null && <p className="text-[13px] text-slate-600 mt-1">Mulai Rp{Number(biz.price_range.min).toLocaleString('id-ID')}</p>}
@@ -176,18 +177,20 @@ function BusinessListItem({ biz, active, distance, why, rank, onClick, onRoute, 
             </p>
           )}
         </div>
-        {(biz.photo || biz.photo_url) && (
-          <img src={biz.photo ?? biz.photo_url} alt="" className="size-20 md:size-[86px] rounded-xl object-cover shrink-0 bg-slate-100" loading="lazy" />
-        )}
+        <div className="size-20 md:size-[86px] rounded-2xl overflow-hidden shrink-0 grid place-items-center bg-blue-100 text-navy-600">
+          {photo && photo !== failedPhoto
+            ? <img src={photo} alt="" onError={() => setFailedPhoto(photo)} className="size-full object-cover" loading="lazy" />
+            : <Store aria-hidden="true" size={26}/>}
+        </div>
       </div>
       {biz.description && <p className="text-[13px] text-slate-600 mt-2 line-clamp-2">{biz.description}</p>}
       <button
         type="button"
         onKeyDown={e => e.stopPropagation()}
         onClick={(e) => { e.stopPropagation(); onRoute(biz); }}
-        className="mt-3 w-full inline-flex justify-center items-center gap-2 bg-cyan-100 hover:bg-cyan-200 text-teal-800 text-[13px] font-semibold px-3 py-2 rounded-full transition-colors"
+        className="mt-3 w-full inline-flex justify-center items-center gap-2 bg-navy-800 hover:bg-navy-700 text-white text-[13px] font-semibold px-3 py-2 rounded-full transition-colors"
       >
-        <Navigation size={12} /> Petunjuk Arah
+        <Navigation size={14} className="text-yellow-500" /> Petunjuk Arah
       </button>
     </div>
   );
@@ -735,7 +738,7 @@ export default function ExploreMap({ query, sharedId, setParams }) {
     ...(user ? [{ key: 'fav', label: 'Favoritku', active: onlyFav, onClick: () => setOnlyFav((v) => !v) }] : []),
   ];
 
-  const chipCls = enabled => `shrink-0 inline-flex items-center gap-1.5 h-9 px-3 text-[13px] font-semibold shadow-[0_1px_5px_#12273c40] transition-colors ${active ? 'rounded-lg' : 'rounded-full'} ${enabled ? 'bg-[#007c83] text-white' : 'bg-white hover:bg-slate-100 text-slate-800'}`;
+  const chipCls = enabled => `shrink-0 inline-flex items-center gap-2 rounded-full h-10 px-4 text-[13px] font-semibold ring-1 shadow-[0_3px_10px_#0F1E3D20] transition-colors ${enabled ? 'bg-navy-800 ring-navy-800 text-white [&>svg:first-child]:text-yellow-500' : 'bg-white ring-navy-800/10 hover:bg-blue-100 text-navy-800'}`;
 
   const searchArea = () => {
     if (selected) closeDetail();
@@ -770,7 +773,7 @@ export default function ExploreMap({ query, sharedId, setParams }) {
     <>
       {!nearbyOf && (
         <details className="text-xs text-slate-600" open={Boolean(areaState.error)}>
-          <summary className="cursor-pointer px-6 pb-2 hover:text-teal-700">Urut {sortedBy} · Atur lokasi</summary>
+          <summary className="cursor-pointer px-6 pb-2 hover:text-navy-700">Urut {sortedBy} · Atur lokasi</summary>
         <SmartSearchHints
           search={search}
           parsed={parsed}
@@ -899,26 +902,26 @@ export default function ExploreMap({ query, sharedId, setParams }) {
           getRoute(selected, routeMode, 'gps');
         } : null} />}
       {!navigating && <>
-        <ExploreRail user={user} favorites={favoritePlaces} onSearch={submitSearch} onPlace={pickPlace} />
+        <ExploreRail user={user} favorites={favoritePlaces} onSearch={submitSearch} onPlace={pickPlace} onOrigin={() => openPicker(panelView === 'directions' && !!selected)} />
         <div className="hidden md:block absolute top-3 right-4 z-[1200]">
-          {user ? <ProfileMenu /> : <Link to="/login" aria-label="Masuk" title="Masuk" className="grid place-items-center size-10 rounded-full bg-white text-[#007c83] shadow-md ring-2 ring-[#007c83]"><UserRound size={21}/></Link>}
+          {user ? <ProfileMenu /> : <Link to="/login" aria-label="Masuk" title="Masuk" className="grid place-items-center size-10 rounded-full bg-navy-800 text-white shadow-md ring-2 ring-white"><UserRound size={21}/></Link>}
         </div>
       </>}
 
       {active && !collapsed && !navigating && (
-        <aside aria-label="Hasil pencarian" className={`hidden ${selected ? 'min-[1180px]:flex' : 'md:flex'} flex-col shrink-0 bg-white border-r border-slate-200 z-[1050] w-[min(26rem,36vw)] min-w-[320px] shadow-sm`}>
+        <aside aria-label="Hasil pencarian" className={`hidden ${selected ? 'min-[1180px]:flex' : 'md:flex'} flex-col shrink-0 bg-blue-50 border-r border-blue-200 z-[1050] w-[min(26rem,36vw)] min-w-[320px] shadow-sm`}>
           <header className="shrink-0 px-3 pt-3">
             {searchBox('panel')}
             <div className="flex items-center justify-between px-3 pt-5 pb-2">
-              <h1 className="text-xl font-medium text-slate-900">Hasil <span className="text-sm text-slate-500" aria-live="polite">{businessLoading ? '…' : visible.length}</span></h1>
-              <button className="inline-flex items-center gap-2 text-[#007c83] text-sm font-semibold" onClick={shareResults}><Share2 size={16}/>Bagikan</button>
+              <h1 className="text-lg font-heading font-bold text-navy-800">Hasil <span className="ml-1 text-xs rounded-full bg-yellow-500 px-2.5 py-1 text-navy-900" aria-live="polite">{businessLoading ? '…' : visible.length}</span></h1>
+              <button className="inline-flex items-center gap-2 text-navy-800 text-sm font-semibold" onClick={shareResults}><Share2 size={16}/>Bagikan</button>
             </div>
           </header>
           <div key={query} className="flex-1 overflow-y-auto overscroll-contain">
             {resultList((b, dir) => select(b, { directions: dir }))}
           </div>
           <label className="flex items-center gap-3 border-t border-slate-200 px-5 py-3 text-sm text-slate-700">
-            <input type="checkbox" className="size-4 accent-[#007c83]" checked={autoArea} onChange={e => {
+            <input type="checkbox" className="size-4 accent-navy-800" checked={autoArea} onChange={e => {
               setAutoArea(e.target.checked);
               if (e.target.checked) searchArea();
               else setBounds(null);

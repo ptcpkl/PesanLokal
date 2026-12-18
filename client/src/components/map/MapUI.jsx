@@ -16,7 +16,7 @@ export function MapControls({ onPickOrigin, manual, onLocate, locating, followin
   return (
     <div className="absolute bottom-[calc(1.5rem+env(safe-area-inset-bottom))] right-4 z-[1000] flex flex-col items-center gap-2">
       <button type="button" onClick={onPickOrigin} aria-label="Atur titik awal" title={manual?.label ?? 'Atur titik awal tanpa GPS'}
-        className={`size-10 grid place-items-center rounded-xl shadow-lg ${manual ? 'bg-teal-700 text-white' : 'bg-white text-teal-800'}`}>
+        className={`size-10 grid place-items-center rounded-xl shadow-lg ${manual ? 'bg-navy-700 text-white' : 'bg-white text-navy-800'}`}>
         <MapPin size={19}/>
       </button>
       {canFit && (
@@ -27,7 +27,7 @@ export function MapControls({ onPickOrigin, manual, onLocate, locating, followin
       <button
         type="button"
         onClick={onLocate}
-        className={`w-10 h-10 rounded-xl shadow-lg shadow-navy-900/20 flex items-center justify-center transition-colors ${following ? 'bg-info text-white' : 'bg-white text-info hover:bg-blue-50'}`}
+        className={`w-10 h-10 rounded-xl shadow-lg shadow-navy-900/20 flex items-center justify-center transition-colors ${following ? 'bg-navy-800 text-yellow-500' : 'bg-white text-navy-700 hover:bg-blue-50'}`}
         aria-pressed={following}
         aria-label={following ? "Hentikan pelacakan lokasi" : "Ikuti lokasi saya"}
         title={following ? "Hentikan pelacakan lokasi" : "Ikuti lokasi saya"}
@@ -44,31 +44,26 @@ export function MapControls({ onPickOrigin, manual, onLocate, locating, followin
 
 export function LayerPicker({ layer, onChange }) {
   const [open, setOpen] = useState(false);
-  const next = layer === 'satelit' ? 'standar' : 'satelit';
   return (
-    <div className="absolute bottom-6 left-4 z-[1000] flex items-end gap-2">
+    <div className="absolute bottom-6 left-4 z-[1000] flex flex-col-reverse items-start gap-2">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="relative w-16 h-16 rounded-xl overflow-hidden border-2 border-white shadow-lg shadow-navy-900/30 group"
+        className="flex items-center gap-2 rounded-full bg-navy-800 text-white text-xs font-semibold py-3 px-4 shadow-lg hover:bg-navy-700"
         aria-label="Pilih lapisan peta"
-        title="Lapisan peta"
       >
-        <img src={TILE_LAYERS[next].preview} alt="" className="w-full h-full object-cover group-hover:scale-110 transition-transform" />
-        <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-gradient-to-t from-navy-900/80 to-transparent text-white text-[10px] font-bold pt-3 pb-1">
-          <Layers size={11} /> Lapisan
-        </span>
+        <Layers size={17} className="text-yellow-500"/> Lapisan
       </button>
       <AnimatePresence>
         {open && (
-          <motion.div initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -8 }} className="bg-white rounded-2xl shadow-xl shadow-navy-900/25 p-2 flex gap-2" role="radiogroup" aria-label="Lapisan peta">
+          <motion.div initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -8 }} className="bg-white rounded-2xl shadow-xl shadow-navy-900/25 p-2 grid grid-cols-2 gap-2 lg:grid-cols-4" role="radiogroup" aria-label="Lapisan peta">
             {Object.entries(TILE_LAYERS).map(([key, l]) => (
               <button key={key} type="button" role="radio" aria-checked={layer === key} onClick={() => { onChange(key); setOpen(false); }} className="flex flex-col items-center gap-1">
-                <span className={`block w-14 h-14 rounded-lg overflow-hidden border-2 ${layer === key ? 'border-info' : 'border-transparent'}`}>
+                <span className={`block w-14 h-14 rounded-lg overflow-hidden border-2 ${layer === key ? 'border-navy-700' : 'border-transparent'}`}>
                   <img src={l.preview} alt="" className="w-full h-full object-cover" />
                 </span>
-                <span className={`text-[11px] font-semibold ${layer === key ? 'text-info' : 'text-navy-700'}`}>{l.label}</span>
+                <span className={`text-[11px] font-semibold ${layer === key ? 'text-navy-700' : 'text-navy-700'}`}>{l.label}</span>
               </button>
             ))}
           </motion.div>
@@ -109,7 +104,7 @@ export function RouteCard({ route, onPickAlt, onStart, onClose, gmapsUrl, classN
       {route.routes.length > 1 && (
         <div className="flex gap-1.5 mt-3 overflow-x-auto no-scrollbar" role="radiogroup" aria-label="Pilihan rute">
           {route.routes.map((r, i) => (
-            <button key={i} type="button" role="radio" aria-checked={i === route.active} onClick={() => onPickAlt(i)} className={`shrink-0 text-left px-3 py-1.5 rounded-xl border text-xs transition-colors ${i === route.active ? 'border-info bg-info/10 text-navy-800' : 'border-blue-200 text-navy-600 hover:border-navy-500'}`}>
+            <button key={i} type="button" role="radio" aria-checked={i === route.active} onClick={() => onPickAlt(i)} className={`shrink-0 text-left px-3 py-1.5 rounded-xl border text-xs transition-colors ${i === route.active ? 'border-navy-700 bg-info/10 text-navy-800' : 'border-blue-200 text-navy-600 hover:border-navy-500'}`}>
               <span className="font-bold block">{fmtDuration(r.min)}</span>
               <span className="text-[10px] text-navy-500">{fmtDistance(r.km)}{i === 0 ? ' · tercepat' : ''}</span>
             </button>
@@ -145,15 +140,15 @@ export function NavigationOverlay({ route, step, onStep, onExit, progress, messa
   return (
     <>
       <motion.div initial={{ y: -30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="absolute top-[calc(0.75rem+env(safe-area-inset-top))] inset-x-3 md:left-1/2 md:-translate-x-1/2 md:w-[28rem] z-[1250]" role="status" aria-live="polite">
-        <div className="bg-success text-white rounded-2xl shadow-xl shadow-navy-900/30 px-4 py-3.5 flex items-center gap-3.5">
-          <span className="w-12 h-12 rounded-xl bg-white/15 flex items-center justify-center shrink-0"><Icon size={28} /></span>
+        <div className="bg-navy-800 text-white rounded-2xl shadow-xl shadow-navy-900/30 px-4 py-3.5 flex items-center gap-3.5">
+          <span className="w-12 h-12 rounded-xl bg-yellow-500 text-navy-900 flex items-center justify-center shrink-0"><Icon size={28} /></span>
           <div className="min-w-0 flex-1">
             {!preview && !message && progress && !progress.arrived && <p className="font-heading font-extrabold text-xl leading-none">{fmtDistance(progress.toTurn)}</p>}
             <p className="font-semibold text-[15px] leading-snug mt-0.5">{instruction ?? 'Ikuti rute'}</p>
           </div>
         </div>
         {next && next.type !== 'arrive' && !message && !progress?.arrived && (
-          <div className="mx-3 bg-[#237d55] text-white/95 rounded-b-xl px-4 py-1.5 text-xs flex items-center gap-2">
+          <div className="mx-3 bg-navy-700 text-white/95 rounded-b-xl px-4 py-1.5 text-xs flex items-center gap-2">
             Lalu <NextIcon size={14} /> <span className="truncate">{next.text}</span>
           </div>
         )}

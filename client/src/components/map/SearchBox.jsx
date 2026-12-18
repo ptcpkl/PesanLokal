@@ -99,7 +99,7 @@ export default function SearchBox({ value, onChange, onSubmit, onPickPlace, pool
 
   const shell = floating
     ? 'h-[52px] md:h-12 bg-white rounded-full pl-1.5 md:pl-5 pr-1.5 ring-1 ring-navy-900/10 shadow-lg shadow-navy-900/15 focus-within:ring-navy-500'
-    : 'bg-white rounded-full px-4 h-12 ring-1 ring-slate-200 focus-within:bg-white focus-within:ring-navy-500';
+    : 'bg-white rounded-full pl-5 pr-1 h-12 ring-1 ring-slate-200 focus-within:bg-white focus-within:ring-navy-500';
   const showList = open && items.length > 0;
   const firstQuery = items.findIndex((x) => x.kind === 'query');
   const firstPopular = items.findIndex((x) => x.kind === 'popular');
@@ -134,7 +134,7 @@ export default function SearchBox({ value, onChange, onSubmit, onPickPlace, pool
           className={`min-w-0 flex-1 outline-none text-navy-800 placeholder:text-navy-500 bg-transparent ${floating ? 'text-base' : 'text-sm'}`}
         />
         <button type="button" disabled={!value.trim()} onClick={() => commit(value)}
-          aria-label="Cari" className={`grid size-10 shrink-0 place-items-center rounded-full disabled:cursor-default ${floating ? 'bg-yellow-500 text-navy-900 md:bg-transparent md:text-[#007c83] order-last md:order-none' : 'text-slate-600'} hover:bg-slate-100`}>
+          aria-label="Cari" className={`grid size-10 shrink-0 place-items-center rounded-full disabled:cursor-default bg-yellow-500 text-navy-900 order-last hover:bg-yellow-400`}>
           <Search size={19} aria-hidden="true" />
         </button>
         {value && (

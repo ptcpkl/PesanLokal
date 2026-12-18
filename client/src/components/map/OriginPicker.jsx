@@ -74,7 +74,7 @@ export default function OriginPicker({ initial, onCancel, onPick, onGPS }) {
         <button type="button" aria-label="Batal" onClick={onCancel} className="p-3"><X size={20}/></button>
       </header>
       <p className="text-sm px-5 text-slate-600">Tanpa GPS, isi alamat atau geser peta sampai pin berada di titik awalmu.</p>
-      <form className="m-3 flex rounded-full border border-slate-300 focus-within:ring-2 focus-within:ring-teal-600 p-1" onSubmit={search}>
+      <form className="m-3 flex rounded-full border border-slate-300 focus-within:ring-2 focus-within:ring-navy-600 p-1" onSubmit={search}>
         <input type="search" aria-label="Alamat atau koordinat" placeholder="Alamat, kota atau koordinat" value={query}
           className="min-w-0 flex-1 px-3 text-base outline-none" onChange={e => {
             request.current?.abort();
@@ -83,10 +83,10 @@ export default function OriginPicker({ initial, onCancel, onPick, onGPS }) {
             setError('');
             setQuery(e.target.value);
           }} />
-        <button type="submit" aria-label="Cari titik awal" disabled={loading || !query.trim()} className="rounded-full size-10 grid place-items-center bg-teal-700 text-white disabled:bg-slate-400"><Search size={18}/></button>
+        <button type="submit" aria-label="Cari titik awal" disabled={loading || !query.trim()} className="rounded-full size-10 grid place-items-center bg-navy-700 text-white disabled:bg-slate-400"><Search size={18}/></button>
       </form>
       {onGPS && <button type="button" onClick={onGPS} aria-label="Gunakan lokasi perangkat"
-        className="mx-4 mb-3 flex items-center gap-2 rounded-full bg-teal-50 px-4 py-3 text-sm font-semibold text-teal-800 hover:bg-teal-100">
+        className="mx-4 mb-3 flex items-center gap-2 rounded-full bg-blue-50 px-4 py-3 text-sm font-semibold text-navy-800 hover:bg-blue-100">
         <LocateFixed size={17}/> Gunakan lokasi perangkat (GPS)
       </button>}
       {error && <p role="alert" className="text-sm px-4 pb-2 text-danger">{error}</p>}
@@ -98,12 +98,12 @@ export default function OriginPicker({ initial, onCancel, onPick, onGPS }) {
             if (!loading) { setQuery(''); setError(''); }
           }} />
         </MapContainer>
-        <MapPin size={38} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-full z-[1100] pointer-events-none fill-teal-700 text-white drop-shadow-md" />
+        <MapPin size={38} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-full z-[1100] pointer-events-none fill-navy-700 text-white drop-shadow-md" />
       </div>
       <footer className="p-4">
         <p className="truncate text-sm font-semibold" aria-live="polite">{loading ? 'Mencari alamat…' : label ? hit.detail : 'Titik pada peta'}</p>
         <p className="text-xs text-slate-600 mt-1">{coords}</p>
-        <button type="button" disabled={loading} className="w-full rounded-full bg-teal-700 py-3 text-white font-bold mt-3 disabled:opacity-50"
+        <button type="button" disabled={loading} className="w-full rounded-full bg-navy-700 py-3 text-white font-bold mt-3 disabled:opacity-50"
           onClick={e => query.trim() ? search(e) : onPick({ pos, label: label || coords, previewOnly: true })}>{query.trim() ? 'Cari di peta' : 'Gunakan titik ini'}</button>
       </footer>
     </dialog>
