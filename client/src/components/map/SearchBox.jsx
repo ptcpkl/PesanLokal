@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import BackButton from '../BackButton.jsx';
 import { Search, X, Clock } from 'lucide-react';
 import { suggest, SUGGESTIONS } from '../../../../shared/smartSearch.mjs';
 import { fmtDistance } from '../../lib/routing.js';
@@ -22,7 +23,7 @@ function Highlight({ text, typed }) {
   return <span>{text.slice(0, typed.trim().length)}<b className="font-bold">{text.slice(typed.trim().length)}</b></span>;
 }
 
-export default function SearchBox({ value, onChange, onSubmit, onPickPlace, pool, origin, placeholder, variant = 'panel', onFocus, autoFocus = false }) {
+export default function SearchBox({ value, onChange, onSubmit, onPickPlace, pool, origin, placeholder, variant = 'panel', onFocus, onBack, autoFocus = false }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const [recent, setRecent] = useState(readRecent);
@@ -42,7 +43,8 @@ export default function SearchBox({ value, onChange, onSubmit, onPickPlace, pool
     return () => document.removeEventListener('pointerdown', close);
   }, []);
 
-  const start = variant === 'start';
+  const floating = variant === 'floating';
+  const start = !pool.length;
   const sugg = useMemo(() => (!start && debounced.trim() ? suggest(debounced, pool, origin) : null), [start, debounced, pool, origin]);
 
   const items = useMemo(() => {
@@ -85,7 +87,7 @@ export default function SearchBox({ value, onChange, onSubmit, onPickPlace, pool
     else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((i) => Math.max(-1, i - 1)); }
     else if (e.key === 'Enter') {
       e.preventDefault();
-      if (active >= 0 && items[active]) pick(items[active]);
+      if (open && active >= 0 && items[active]) pick(items[active]);
       else if (value.trim()) commit(value);
     } else if (e.key === 'Escape') { setOpen(false); setActive(-1); }
   };
@@ -96,10 +98,8 @@ export default function SearchBox({ value, onChange, onSubmit, onPickPlace, pool
     setRecent(next);
   };
 
-  const shell = start
-    ? 'h-14 sm:h-16 bg-white rounded-full pl-5 pr-2 ring-1 ring-blue-200 shadow-[0_12px_36px_-14px_rgba(15,30,61,0.25)] focus-within:ring-2 focus-within:ring-navy-500'
-    : variant === 'floating'
-    ? 'bg-white rounded-xl px-4 h-12 ring-1 ring-navy-900/10 shadow-sm'
+  const shell = floating
+    ? 'h-[52px] bg-white rounded-full pl-1.5 pr-1.5 ring-1 ring-navy-900/10 shadow-lg shadow-navy-900/15 focus-within:ring-navy-500'
     : 'bg-blue-50 rounded-xl px-3.5 h-11 ring-1 ring-transparent focus-within:bg-white focus-within:ring-navy-500';
   const showList = open && items.length > 0;
   const firstQuery = items.findIndex((x) => x.kind === 'query');
@@ -107,8 +107,10 @@ export default function SearchBox({ value, onChange, onSubmit, onPickPlace, pool
 
   return (
     <div ref={wrap} className="relative">
-      <div className={`flex items-center gap-2.5 transition-colors ${shell} ${showList && !start ? '!rounded-b-none !bg-white !ring-navy-900/15' : ''}`}>
-        <Search size={start ? 20 : 16} className="text-navy-500 shrink-0" aria-hidden="true" />
+      <div className={`flex items-center gap-1.5 transition-colors ${shell} ${showList && !floating ? '!rounded-b-none !bg-white !ring-navy-900/15' : ''}`}>
+        {floating
+          ? <BackButton variant="ghost" label="" onClick={onBack} className="shrink-0 !rounded-full" />
+          : <Search size={16} className="text-navy-500 shrink-0" aria-hidden="true" />}
         <input
           ref={input}
           role="combobox"
@@ -120,27 +122,33 @@ export default function SearchBox({ value, onChange, onSubmit, onPickPlace, pool
           autoFocus={autoFocus}
           enterKeyHint="search"
           value={value}
-          onChange={(e) => { onChange(e.target.value); setOpen(true); setActive(-1); }}
+          onChange={(e) => {
+            const next = e.target.value;
+            if (!next.trim() && onBack) onSubmit('');
+            else onChange(next);
+            setOpen(Boolean(next.trim()));
+            setActive(-1);
+          }}
           onFocus={() => { setOpen(true); onFocus?.(); }}
           onKeyDown={onKey}
           placeholder={placeholder}
-          className={`min-w-0 flex-1 outline-none text-navy-800 placeholder:text-navy-500 bg-transparent ${start ? 'text-base' : 'text-sm'}`}
+          className={`min-w-0 flex-1 outline-none text-navy-800 placeholder:text-navy-500 bg-transparent ${floating ? 'text-base' : 'text-sm'}`}
         />
         {value && (
-          <button type="button" onClick={() => { onChange(''); onSubmit(''); input.current?.focus(); }} className="text-navy-500 hover:text-navy-800" aria-label="Hapus pencarian">
+          <button type="button" onClick={() => { onChange(''); onSubmit(''); setOpen(false); input.current?.blur(); }} className="p-2 text-navy-500 hover:text-navy-800" aria-label="Hapus pencarian">
             <X size={16} />
           </button>
         )}
-        {start && (
+        {floating && (
           <button type="button" disabled={!value.trim()} onClick={() => commit(value)}
-            className="h-10 sm:h-12 rounded-full bg-yellow-500 hover:bg-yellow-400 px-5 sm:px-7 text-sm font-bold text-navy-900 disabled:cursor-default">
-            Cari
+            aria-label="Cari" className="grid size-10 shrink-0 place-items-center rounded-full bg-yellow-500 hover:bg-yellow-400 text-navy-900 disabled:cursor-default">
+            <Search size={19} aria-hidden="true" />
           </button>
         )}
       </div>
 
       {showList && (
-        <ul id={listId} role="listbox" aria-label="Saran pencarian" className={`absolute left-0 right-0 top-full z-[1300] bg-white shadow-lg shadow-navy-900/10 ring-1 ring-navy-900/15 py-1 overflow-y-auto ${start ? 'mt-3 rounded-2xl max-h-[36dvh]' : 'rounded-b-xl max-h-[60vh]'}`}>
+        <ul id={listId} role="listbox" aria-label="Saran pencarian" className={`absolute left-0 right-0 top-full z-[1300] bg-white shadow-lg shadow-navy-900/10 ring-1 ring-navy-900/15 py-1 overflow-y-auto ${floating ? 'mt-2 rounded-2xl max-h-[48dvh]' : 'rounded-b-xl max-h-[60vh]'}`}>
           {items.map((it, i) => {
             const sel = i === active;
             const base = `flex items-center gap-3 px-4 py-2 cursor-pointer ${sel ? 'bg-blue-100' : 'hover:bg-blue-50'}`;
