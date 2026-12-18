@@ -225,7 +225,7 @@ export default function ExploreMap() {
   const navStep = previewStep ?? progress?.step ?? 0;
   const pauseFollow = useCallback(() => setFollowing(false), []);
   const lastReroute = useRef(0);
-  const [mobileListOpen, setMobileListOpen] = useState(() => Boolean(params.get('q')) && !isDesktop());
+  const [mobileListOpen, setMobileListOpen] = useState(false);
   const [notice, setNotice] = useState(null);
   const routeCtrl = useRef(null);
 
@@ -321,11 +321,19 @@ export default function ExploreMap() {
     if (biz) setParams((p) => { const n = new URLSearchParams(p); n.set('usaha', String(biz.id)); return n; }, { replace: true });
   };
 
-  const closeDetail = () => {
+  const closeDetail = (nextQuery) => {
     setSelected(null);
     setDirIntent(false);
     setPanelView('place');
-    setParams((p) => { const n = new URLSearchParams(p); n.delete('usaha'); return n; }, { replace: true });
+    setParams((p) => {
+      const n = new URLSearchParams(p);
+      n.delete('usaha');
+      if (typeof nextQuery === 'string') {
+        if (nextQuery.trim()) n.set('q', nextQuery.trim());
+        else n.delete('q');
+      }
+      return n;
+    }, { replace: true });
   };
 
   // Riwayat konsumen disimpan per akun di browser; membuka detail usaha mencatat kunjungan.
@@ -550,6 +558,7 @@ export default function ExploreMap() {
   // The public catalog already includes all approved places. Search that same
   // snapshot so a distant result never disappears behind the nearby API radius.
   const visible = useMemo(() => {
+    if (!q && !nearbyOf) return [];
     const pool = onlyFav ? favoritePlaces : businesses;
     const base = pool.filter((b) => {
       if (filter !== 'semua' && b.category !== filter) return false;
@@ -564,7 +573,6 @@ export default function ExploreMap() {
       .sort((a, b) => a.dist - b.dist);
   }, [businesses, q, parsed, filter, onlyOpen, onlyPromo, onlyFav, favorites, nearbyOf, anchor, favoritePlaces]);
 
-  const filtering = Boolean(q) || filter !== 'semua' || onlyOpen || onlyPromo || onlyFav || Boolean(nearbyOf);
   const resultPoints = useMemo(() => visible.map((v) => [v.biz.latitude, v.biz.longitude]), [visible]);
 
   const fitKey = JSON.stringify([fitTrigger, q, filter, onlyOpen, onlyPromo, onlyFav]);
@@ -574,11 +582,11 @@ export default function ExploreMap() {
     setSearch(text);
     setNearbyOf(null);
     setPreview(null);
-    if (!text.trim()) return;
+    if (!text.trim()) { setParams({}, { replace: true }); return; }
     const p = parseQuery(text);
     if ((p.flags.near || sortLabel(p) === 'jarak terdekat') && !hasPreciseLocation && !area) locate(false);
     setFitTrigger((n) => n + 1);
-    if (!isDesktop()) setMobileListOpen(true);
+    setMobileListOpen(false);
     setParams((prev) => { const n = new URLSearchParams(prev); n.set('q', text); n.delete('usaha'); return n; }, { replace: true });
   };
 
@@ -595,7 +603,7 @@ export default function ExploreMap() {
     setNearbyOf(biz);
     setFilter('semua');
     setSearch('');
-    closeDetail();
+    closeDetail(biz.name);
     setFlyPoint({ pos: [biz.latitude, biz.longitude], zoom: 16 });
     if (!isDesktop()) setMobileListOpen(true);
   };
@@ -612,7 +620,7 @@ export default function ExploreMap() {
     active ? 'bg-navy-800 text-white ring-navy-800' : 'bg-white/95 text-navy-700 ring-navy-900/10 shadow-sm hover:bg-white hover:ring-navy-900/25'
   }`;
 
-  const resetFilters = () => { setFilter('semua'); setOnlyOpen(false); setOnlyPromo(false); setOnlyFav(false); setSearch(''); setNearbyOf(null); };
+  const resetFilters = () => setParams({}, { replace: true });
 
   const resultList = (onPick) => (
     <>
@@ -634,7 +642,7 @@ export default function ExploreMap() {
         <div className="flex items-center gap-2 px-4 py-2.5 bg-blue-100 border-b border-blue-200 text-sm">
           <Radar size={15} className="text-info shrink-0" />
           <span className="flex-1 min-w-0 truncate text-navy-700">Di sekitar <b>{nearbyOf.name}</b></span>
-          <button type="button" onClick={() => setNearbyOf(null)} className="p-1 rounded-full hover:bg-blue-200 text-navy-500" aria-label="Hapus filter sekitar"><X size={14} /></button>
+          <button type="button" onClick={resetFilters} className="p-1 rounded-full hover:bg-blue-200 text-navy-500" aria-label="Hapus filter sekitar"><X size={14} /></button>
         </div>
       )}
       {!q && businessLoading && businesses.length === 0 && (
@@ -723,7 +731,11 @@ export default function ExploreMap() {
   const searchBox = (variant) => (
     <SearchBox
       value={search}
-      onChange={(v) => { setSearch(v); setNearbyOf(null); }}
+      onChange={(v) => {
+        if (!v.trim()) return resetFilters();
+        setSearch(v);
+        setNearbyOf(null);
+      }}
       onSubmit={submitSearch}
       onPickPlace={pickPlace}
       pool={businesses}
@@ -865,7 +877,7 @@ export default function ExploreMap() {
           <BaseTiles layer={layer} />
           <BusinessMarkers
             items={navigating ? [] : visible}
-            context={!navigating && filtering ? businesses : []}
+            context={[]}
             selectedId={selected?.id ?? preview?.id}
             hoveredId={hoveredId}
             favorites={favorites}
@@ -903,10 +915,10 @@ export default function ExploreMap() {
         {!navigating && (
           <button
             type="button"
-            onClick={() => setMobileListOpen(true)}
+            onClick={() => loadError ? setLoadAttempt(n => n + 1) : setMobileListOpen(true)}
             className="md:hidden absolute bottom-6 left-24 z-[1000] flex items-center gap-1.5 bg-white text-navy-800 text-sm font-semibold px-4 py-3 rounded-full shadow-lg shadow-navy-900/25"
           >
-            <List size={16} /> Daftar ({visible.length})
+            <List size={16} /> {businessLoading ? 'Memuat…' : loadError ? 'Coba lagi' : visible.length ? `Daftar (${visible.length})` : 'Tidak ada hasil'}
           </button>
         )}
 
