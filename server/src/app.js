@@ -39,11 +39,32 @@ app.use('/api/favorites', favoriteRoutes);
 app.use('/api/consumer', consumerRoutes);
 app.use('/api', (_req, res) => res.status(404).json({ message: 'Endpoint tidak ditemukan' }));
 
-app.use((err, _req, res, next) => {
+app.use((err, req, res, next) => {
   if (res.headersSent) return next(err);
   if (err.type === 'entity.parse.failed') return res.status(400).json({ message: 'Data JSON tidak valid' });
   if (err.type === 'entity.too.large') return res.status(413).json({ message: 'Ukuran data melebihi batas' });
-  console.error('API request failed:', err.cause?.code ?? err.code ?? err.name);
+
+  // Keep the detailed database diagnostics in server logs only. Never return them
+  // to the browser, where they could disclose schema or infrastructure details.
+  const dbError = err.cause ?? err;
+  const code = dbError.code ?? err.code;
+  console.error('API request failed:', {
+    path: req.originalUrl,
+    code: code ?? err.name,
+    message: dbError.message ?? err.message,
+    detail: dbError.detail,
+    hint: dbError.hint,
+    where: dbError.where,
+    schema: dbError.schema,
+    table: dbError.table,
+    column: dbError.column,
+    constraint: dbError.constraint,
+    routine: dbError.routine,
+  });
+
+  if (code === 'XX000') {
+    console.error('PostgreSQL XX000: periksa DATABASE_URL di environment deployment. Untuk Supabase Shared Session Pooler, host dan username harus disalin persis dari Connect; username biasanya postgres.<PROJECT_REF>.');
+  }
   res.status(500).json({ message: 'Terjadi kesalahan server' });
 });
 
