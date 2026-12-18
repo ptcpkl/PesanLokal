@@ -161,13 +161,24 @@ async function verifyImages() {
   }
   console.log(urls.size, 'gambar valid');
 }
+function seedConnection(raw) {
+  if (!raw) return raw;
+  const url = new URL(raw);
+  // Supavisor shared pooler only. Keep direct, local and custom endpoints intact.
+  if (url.hostname.endsWith('.pooler.supabase.com') && (!url.port || url.port === '5432')) {
+    url.port = '6543';
+    console.log('Seeder menggunakan Supabase transaction pooler (6543).');
+    return url.href;
+  }
+  return raw;
+}
 async function seed() {
   const password = process.env.DEMO_PASSWORD;
   assert(
     process.env.NODE_ENV !== 'production' && password?.length >= 12 && Buffer.byteLength(password) <= 72,
     'Gunakan database demo dan isi DEMO_PASSWORD 12–72 byte',
   );
-  const pool = createPool(process.env.MIGRATION_DATABASE_URL || process.env.DATABASE_URL, 1);
+  const pool = createPool(seedConnection(process.env.MIGRATION_DATABASE_URL || process.env.DATABASE_URL), 1);
   try {
     const accounts = [];
     for (const { owner } of rows) accounts.push({ ...owner, password: await bcrypt.hash(password, 10) });
@@ -182,8 +193,8 @@ async function seed() {
         .filter((r) => ids.has(r.owner.email))
         .map((r) => ({ ...r.business, owner_id: ids.get(r.owner.email) }));
       if (shops.length) await tx.insert(businesses).values(shops);
-      console.log('Baru', shops.length, 'Email dilewati', 100 - shops.length);
-    });
+      return shops.length;
+    }).then(count => console.log('Baru', count, 'Email dilewati', 100 - count));
   } finally {
     await pool.end();
   }
