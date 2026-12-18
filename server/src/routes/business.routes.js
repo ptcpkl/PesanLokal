@@ -54,11 +54,12 @@ router.get('/search', publicLimiter, async (req, res) => {
   if (!location) return res.status(400).json({ message: 'Lokasi (lat, lng) tidak valid' });
   const term = String(req.query.q ?? '').trim().slice(0, 100);
   const parsed = parseQuery(term);
-  const radius = Math.min(25, Math.max(1, Number(req.query.radius) || 10));
+  // Jangan batasi hasil pencarian berdasarkan radius; usaha yang lebih jauh
+  // tetap ditampilkan dan tetap diurutkan berdasarkan jarak dari titik pengguna.
   const { rows } = await query(
     `SELECT ${PUBLIC_COLUMNS}, ${ratingColumns}, ${distance} AS distance_km
-     FROM businesses b WHERE status = 'approved' AND NOT suspended AND NOT auto_hidden AND ${distance} <= $3
-     ORDER BY distance_km, id LIMIT 500`, [...location, radius]
+     FROM businesses b WHERE status = 'approved' AND NOT suspended AND NOT auto_hidden
+     ORDER BY distance_km, id LIMIT 500`, location
   );
   const { results, sortedBy, areaMatchedByAddress } = searchBusinesses(rows, parsed, location, { limit: 100 });
   if (term) {
