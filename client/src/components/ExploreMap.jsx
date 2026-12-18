@@ -22,7 +22,7 @@ import { fetchRoutes, fmtDistance } from '../lib/routing.js';
 import { fetchFavorites, saveFavorite } from '../lib/businessApi.js';
 import { openStatus, distanceKm } from '../lib/place.js';
 
-const DEFAULT_CENTER = [-6.2, 106.816666]; // Jakarta — ganti sesuai wilayah pilot
+const DEFAULT_CENTER = [-6.2, 106.816666]; // Acuan jarak sebelum lokasi pengguna tersedia.
 
 const CATEGORIES = {
   kuliner: { key: 'kuliner', ...CAT_STYLE.kuliner, accent: CAT_STYLE.kuliner.color },
@@ -151,14 +151,13 @@ export default function ExploreMap() {
   const [onlyPromo, setOnlyPromo] = useState(false);
   const [onlyFav, setOnlyFav] = useState(false);
   const [favoritePlaces, setFavoritePlaces] = useState([]);
-  const favorites = favoritePlaces.map(place => place.id);
+  const favorites = useMemo(() => favoritePlaces.map(place => place.id), [favoritePlaces]);
   const [search, setSearch] = useState(() => params.get('q') ?? '');
-  const [fitTrigger, setFitTrigger] = useState(() => (params.get('q') ? 1 : 0));
+  const [fitTrigger, setFitTrigger] = useState(1);
   const [area, setArea] = useState(null);
   const [areaState, setAreaState] = useState({});
-  const [serverPool, setServerPool] = useState(null);
-  const [searchLoading, setSearchLoading] = useState(false);
-  const [searchError, setSearchError] = useState(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [loadError, setLoadError] = useState(null);
   const [selected, setSelected] = useState(null);
   const [preview, setPreview] = useState(null);
   const [hoveredId, setHoveredId] = useState(null);
@@ -206,7 +205,7 @@ export default function ExploreMap() {
         setLocating(false);
         if (fly) {
           flash(err.code === 1 ? 'Izin lokasi ditolak. Aktifkan di pengaturan browser, atau ketik area secara manual.' : 'Lokasi belum bisa dideteksi. Coba lagi di area terbuka.');
-          setFlyPoint({ pos: DEFAULT_CENTER, zoom: 15 });
+          setFitTrigger(n => n + 1);
         }
       },
       { timeout: 8000, enableHighAccuracy: true }
@@ -226,11 +225,16 @@ export default function ExploreMap() {
   useEffect(() => {
     const controller = new AbortController();
     setBusinessLoading(true);
-    axios.get('/api/businesses', { params: { lat: userPos[0], lng: userPos[1], radius: 5 }, signal: controller.signal })
-      .then(({ data }) => setBusinesses(Array.isArray(data) ? data.map(row => toPlace({ ...row, source: 'api' })) : []))
+    setLoadError(null);
+    // The API uses this origin for ordering only. Distances are recalculated below.
+    axios.get('/api/businesses', { params: { lat: DEFAULT_CENTER[0], lng: DEFAULT_CENTER[1] }, signal: controller.signal })
+      .then(({ data }) => {
+        if (!Array.isArray(data)) throw new Error('Respons daftar usaha tidak valid');
+        if (!controller.signal.aborted) setBusinesses(data.map(row => toPlace({ ...row, source: 'api' })));
+      })
       .catch(error => {
         if (!axios.isCancel(error)) {
-          setBusinesses([]);
+          setLoadError('Daftar usaha gagal dimuat. Periksa koneksi lalu coba lagi.');
           flash('Daftar usaha gagal dimuat. Periksa koneksi lalu muat ulang.');
         }
       })
@@ -238,7 +242,7 @@ export default function ExploreMap() {
         if (!controller.signal.aborted) setBusinessLoading(false);
       });
     return () => controller.abort();
-  }, [userPos]);
+  }, [loadAttempt]);
 
   const sharedId = params.get('usaha');
   useEffect(() => {
@@ -375,7 +379,7 @@ export default function ExploreMap() {
   // ── Smart Search ──
   const parsed = useMemo(() => parseQuery(search), [search]);
   const searchOrigin = area?.pos ?? userPos;
-  const anchor = nearbyOf ? [nearbyOf.latitude, nearbyOf.longitude] : searchOrigin;
+  const anchor = useMemo(() => nearbyOf ? [nearbyOf.latitude, nearbyOf.longitude] : searchOrigin, [nearbyOf, searchOrigin]);
   const q = search.trim();
   const sortedBy = q ? sortLabel(parsed) : 'jarak terdekat';
 
@@ -387,7 +391,11 @@ export default function ExploreMap() {
       setAreaState({});
       return undefined;
     }
-    if (businesses.some((b) => String(b.address ?? '').toLowerCase().includes(text.toLowerCase()))) return undefined;
+    if (businessLoading || businesses.some(b => String(b.address ?? '').toLowerCase().includes(text.toLowerCase()))) {
+      setArea(a => a?.source === 'query' ? null : a);
+      setAreaState({});
+      return undefined;
+    }
     const ctrl = new AbortController();
     const t = setTimeout(async () => {
       setAreaState({ loading: true });
@@ -403,7 +411,7 @@ export default function ExploreMap() {
       }
     }, 600);
     return () => { clearTimeout(t); ctrl.abort(); };
-  }, [parsed.area, businesses]);
+  }, [parsed.area, businesses, businessLoading]);
 
   const applyManualArea = async (text) => {
     setAreaState({ loading: true });
@@ -418,41 +426,10 @@ export default function ExploreMap() {
     }
   };
 
-  // pencarian pintar: tampilkan status loading sampai respons database benar-benar diterima
-  useEffect(() => {
-    if (!q) {
-      setServerPool(null);
-      setSearchLoading(false);
-      setSearchError(null);
-      return undefined;
-    }
-    const ctrl = new AbortController();
-    setServerPool(null);
-    setSearchLoading(true);
-    setSearchError(null);
-    const t = setTimeout(() => {
-      axios
-        .get('/api/businesses/search', { params: { q, lat: searchOrigin[0], lng: searchOrigin[1] }, signal: ctrl.signal })
-        .then((res) => {
-          const rows = Array.isArray(res.data?.results) ? res.data.results : [];
-          setServerPool({ q, items: rows.map(row => toPlace({ ...row, source: 'api' })) });
-        })
-        .catch((error) => {
-          if (!axios.isCancel(error)) {
-            setServerPool({ q, items: [] });
-            setSearchError('Pencarian belum bisa dimuat. Periksa koneksi lalu coba lagi.');
-          }
-        })
-        .finally(() => {
-          if (!ctrl.signal.aborted) setSearchLoading(false);
-        });
-    }, 250);
-    return () => { clearTimeout(t); ctrl.abort(); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, searchOrigin[0], searchOrigin[1]]);
-
+  // The public catalog already includes all approved places. Search that same
+  // snapshot so a distant result never disappears behind the nearby API radius.
   const visible = useMemo(() => {
-    const pool = q ? (serverPool?.q === q ? serverPool.items : []) : onlyFav ? favoritePlaces : businesses;
+    const pool = onlyFav ? favoritePlaces : businesses;
     const base = pool.filter((b) => {
       if (filter !== 'semua' && b.category !== filter) return false;
       if (onlyOpen && !openStatus(b.open_hours, b.is_open)?.open) return false;
@@ -460,14 +437,17 @@ export default function ExploreMap() {
       if (onlyFav && !favorites.includes(b.id)) return false;
       return !(nearbyOf && b.id === nearbyOf.id);
     });
-    if (q) return searchBusinesses(base, parsed, anchor).results.map((r) => ({ biz: r.biz, dist: r.dist, why: r.why }));
+    if (q) return searchBusinesses(base, parsed, anchor, { limit: base.length }).results.map((r) => ({ biz: r.biz, dist: r.dist, why: r.why }));
     return base
       .map((b) => ({ biz: b, dist: distanceKm(anchor, [b.latitude, b.longitude]) }))
       .sort((a, b) => a.dist - b.dist);
-  }, [businesses, serverPool, q, parsed, filter, onlyOpen, onlyPromo, onlyFav, favorites, nearbyOf, anchor, favoritePlaces]);
+  }, [businesses, q, parsed, filter, onlyOpen, onlyPromo, onlyFav, favorites, nearbyOf, anchor, favoritePlaces]);
 
   const filtering = Boolean(q) || filter !== 'semua' || onlyOpen || onlyPromo || onlyFav || Boolean(nearbyOf);
-  const resultPoints = useMemo(() => visible.slice(0, 20).map((v) => [v.biz.latitude, v.biz.longitude]), [visible]);
+  const resultPoints = useMemo(() => visible.map((v) => [v.biz.latitude, v.biz.longitude]), [visible]);
+
+  const fitKey = JSON.stringify([fitTrigger, q, filter, onlyOpen, onlyPromo, onlyFav]);
+  const searchLoading = businessLoading && Boolean(q);
 
   const submitSearch = (text) => {
     setSearch(text);
@@ -597,13 +577,13 @@ export default function ExploreMap() {
           ))}
         </div>
       )}
-      {q && !searchLoading && searchError && (
+      {!businessLoading && loadError && (
         <div className="px-6 py-10 text-center" role="alert">
-          <p className="text-sm text-navy-700">{searchError}</p>
-          <button type="button" onClick={() => submitSearch(search)} className="mt-3 text-xs font-bold text-navy-700 border border-blue-300 hover:bg-blue-50 px-4 py-2 rounded-full transition-colors">Coba lagi</button>
+          <p className="text-sm text-navy-700">{loadError}</p>
+          <button type="button" onClick={() => setLoadAttempt(n => n + 1)} className="mt-3 text-xs font-bold text-navy-700 border border-blue-300 hover:bg-blue-50 px-4 py-2 rounded-full transition-colors">Coba lagi</button>
         </div>
       )}
-      {!businessLoading && !searchLoading && !searchError && visible.length === 0 && (
+      {!businessLoading && !loadError && visible.length === 0 && (
         <div className="text-center px-6 py-10">
           <p className="text-sm text-navy-700">Tidak ada usaha yang cocok dengan pencarianmu.</p>
           <p className="text-xs text-navy-500 mt-1">Coba kata lain, perluas area, atau hapus filter.</p>
@@ -770,12 +750,12 @@ export default function ExploreMap() {
             <BusinessMarkers items={[{ biz: selected }]} context={[]} selectedId={selected.id} hoveredId={null} favorites={favorites} onSelect={() => {}} onHover={() => {}} />
           )}
           <RouteLayer route={route} origin={userPos} onPickAlt={pickAlt} focusStep={navigating ? navStep : focusStep} onStep={(i) => (navigating ? goStep(i) : setFocusStep(i))} />
-          {area && <Marker position={area.pos} icon={areaIcon} title={`Titik acuan: ${area.label}`} />}
-          <Marker position={userPos} icon={userIcon} title={hasPreciseLocation ? 'Lokasi kamu' : 'Titik perkiraan (lokasi belum diizinkan)'} zIndexOffset={1200} />
+          {area && <Marker position={area.pos} icon={areaIcon} interactive={false} zIndexOffset={-550} title={`Titik acuan: ${area.label}`} />}
+          <Marker position={userPos} icon={userIcon} title={hasPreciseLocation ? 'Lokasi kamu' : 'Titik perkiraan (lokasi belum diizinkan)'} interactive={false} zIndexOffset={-600} />
           {!navigating && <MapFocus target={selected} route={route?.bizId === selected?.id ? route : null} panelOpen={panelOpen} sheetVh={sheetVh} />}
           <FlyToPoint point={flyPoint} />
           <FitResults
-            trigger={fitTrigger}
+            trigger={sharedId || selected || navigating || nearbyOf || businessLoading ? null : fitKey}
             points={area ? [...resultPoints, area.pos] : resultPoints}
             padding={{ paddingTopLeft: [isDesktop() && !collapsed ? 40 : 30, isDesktop() ? 80 : 170], paddingBottomRight: [70, 60] }}
           />
@@ -785,7 +765,7 @@ export default function ExploreMap() {
               onLocate={() => locate(true)}
               locating={locating}
               following={hasPreciseLocation}
-              canFit={filtering && visible.length > 0}
+              canFit={visible.length > 0 && !selected && !nearbyOf}
               onFitResults={() => setFitTrigger((n) => n + 1)}
             />
           )}

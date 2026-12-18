@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Marker, Polyline, Tooltip, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import { fmtDistance, fmtDuration } from '../../lib/routing.js';
@@ -275,11 +275,12 @@ export function RouteLayer({ route, origin, onPickAlt, focusStep, onStep }) {
 // perbesar/geser peta agar semua hasil pencarian terlihat (dipicu saat kueri dikirim)
 export function FitResults({ trigger, points, padding }) {
   const map = useMap();
+  const applied = useRef(null);
   useEffect(() => {
-    if (!trigger || !points.length) return;
+    if (!trigger || !points.length || applied.current === trigger) return;
+    applied.current = trigger;
     if (points.length === 1) map.flyTo(points[0], 16, { duration: 0.6 });
     else map.flyToBounds(L.latLngBounds(points), { ...padding, maxZoom: 17, duration: 0.6 });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [trigger]);
+  }, [map, trigger, points, padding]);
   return null;
 }

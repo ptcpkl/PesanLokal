@@ -35,11 +35,59 @@ Konter pulsa|Seluler|1511707171634-5f897ff02aa9|Pulsa reguler 12 nominal sepuluh
   .trim()
   .split('\n')
   .map((line) => line.split('|'));
-const regions = [
-  ['Bogor', 'Jawa Barat', 'Bogor Tengah', 'Paledang', '16010', 'Ir. H. Juanda', -6.603, 106.793],
-  ['Semarang', 'Jawa Tengah', 'Semarang Tengah', 'Pekunden', '50134', 'Pandanaran', -6.988, 110.416],
-  ['Jayapura', 'Papua', 'Jayapura Utara', 'Gurabesi', '99111', 'Ahmad Yani', -2.537, 140.706],
+// Synthetic neighbourhood centres, never the location of a real merchant.
+const districts = [
+  [
+    ['Bogor Tengah', 'Paledang', '16122', 'Ir. H. Juanda', -6.603, 106.793],
+    ['Bogor Utara', 'Bantarjati', '16153', 'Pajajaran', -6.577, 106.807],
+    ['Bogor Barat', 'Menteng', '16111', 'Dr. Sumeru', -6.582, 106.775],
+    ['Bogor Timur', 'Baranangsiang', '16143', 'Bina Marga', -6.609, 106.817],
+    ['Bogor Selatan', 'Batutulis', '16133', 'Batu Tulis', -6.625, 106.808],
+    ['Tanah Sareal', 'Kedung Badak', '16164', 'K.H. Sholeh Iskandar', -6.564, 106.792],
+  ],
+  [
+    ['Semarang Tengah', 'Pekunden', '50134', 'Pandanaran', -6.988, 110.416],
+    ['Tembalang', 'Tembalang', '50275', 'Prof. Soedarto', -7.055, 110.437],
+    ['Banyumanik', 'Srondol Wetan', '50263', 'Jati Raya', -7.075, 110.414],
+    ['Candisari', 'Jatingaleh', '50254', 'Teuku Umar', -7.028, 110.422],
+    ['Semarang Barat', 'Gisikdrono', '50149', 'Abdulrahman Saleh', -6.992, 110.381],
+    ['Pedurungan', 'Tlogosari Kulon', '50196', 'Tlogosari Raya', -6.985, 110.461],
+  ],
+  [
+    ['Jayapura Utara', 'Gurabesi', '99111', 'Ahmad Yani', -2.537, 140.703],
+    ['Jayapura Selatan', 'Entrop', '99224', 'Kelapa Dua', -2.569, 140.684],
+    ['Abepura', 'Kota Baru', '99351', 'Raya Abepura', -2.61, 140.655],
+    ['Heram', 'Waena', '99358', 'Raya Sentani', -2.595, 140.627],
+    ['Abepura', 'Vim', '99352', 'Perkutut', -2.626, 140.667],
+    ['Heram', 'Yabansai', '99358', 'Kamp Wolker', -2.573, 140.639],
+  ],
 ];
+
+// Repeatable scatter, with separation checked against every earlier pin in the city.
+function demoLocations(city, count) {
+  let seed = 817 + city;
+  const random = () => {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const points = [];
+  for (let index = 0; index < count; index++) {
+    const [kecamatan, kelurahan, postal_code, road, lat, lon] = districts[city][index % districts[city].length];
+    for (let attempt = 0; ; attempt++) {
+      assert(attempt < 500, 'Tidak ada ruang untuk titik demo baru');
+      const angle = random() * 2 * Math.PI;
+      const radius = Math.sqrt(random()) * 0.007;
+      const latitude = Number((lat + Math.sin(angle) * radius).toFixed(6));
+      const longitude = Number((lon + Math.cos(angle) * radius).toFixed(6));
+      if (points.some(p => Math.hypot(latitude - p.latitude, longitude - p.longitude) < 0.0036)) continue;
+      points.push({ kecamatan, kelurahan, postal_code, road, latitude, longitude });
+      break;
+    }
+  }
+  return points;
+}
+const regions = [['Bogor', 'Jawa Barat'], ['Semarang', 'Jawa Tengah'], ['Jayapura', 'Papua']];
+const locations = regions.map((_, city) => demoLocations(city, Math.ceil((100 - city) / 3)));
 const brands = ['Kenari', 'Mentari', 'Cendana', 'Pelangi', 'Meranti', 'Cakrawala'];
 const image = (id) => 'https://images.unsplash.com/photo-' + id + '?auto=format&fit=crop&w=850&q=76';
 const venues = [
@@ -51,7 +99,8 @@ function makeDemo(i) {
   const [subcategory, prefix, product, ...items] = catalog[i % catalog.length];
   const group = CATEGORY_OPTIONS.findIndex((c) => c.subs.includes(subcategory));
   const category = CATEGORY_OPTIONS[group].key;
-  const [kota, provinsi, kecamatan, kelurahan, postal_code, road, lat, lon] = regions[i % 3];
+  const [kota, provinsi] = regions[i % 3];
+  const { kecamatan, kelurahan, postal_code, road, latitude, longitude } = locations[i % 3][Math.floor(i / 3)];
   const number = String(i + 1).padStart(3, '0');
   const phone = '080000000' + number;
   const batch = Math.floor(i / catalog.length);
@@ -86,8 +135,8 @@ function makeDemo(i) {
       postal_code,
       landmark: 'Blok ' + brands[batch],
     },
-    latitude: lat + ((location % 6) - 2.5) * 0.0006,
-    longitude: lon + (Math.floor(location / 6) - 2.5) * 0.0008,
+    latitude,
+    longitude,
     open_hours: Object.fromEntries(
       DAYS.map(({ key }) => [
         key,
