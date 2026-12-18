@@ -1,54 +1,131 @@
-# PesanLokal / UMKM
+# PesanLokal
 
-Direktori UMKM berbasis peta: React/Vite di `client/`, API Express di `server/`, dan PostgreSQL Supabase melalui Drizzle. Fork ini berada di [ptcpkl/UMKM](https://github.com/ptcpkl/UMKM).
+PesanLokal membantu pengunjung menemukan UMKM di peta, membandingkan harga, dan melihat jam buka. Pemilik usaha dapat mengelola profil, foto, menu, dan promo. Admin meninjau pengajuan usaha, ulasan, dan laporan.
 
-## Jalankan dari hasil clone
+[Instalasi](#instalasi) · [Data demo](#data-demo) · [Panduan konfigurasi](SETUP.md) · [Kontrak API](server/API.md)
 
-Siapkan **Node.js minimal 22.12** (Node.js 24 juga dapat digunakan), npm, Git, satu database Supabase/PostgreSQL, dan layanan SMTP untuk mengirim OTP email. PostgreSQL lokal tidak perlu diinstal jika memakai Supabase.
+| Komponen | Teknologi | Lokasi |
+| --- | --- | --- |
+| Antarmuka | React, Vite, Leaflet | [client](client/) |
+| API dan autentikasi | Express, JWT, OTP email | [server](server/) |
+| Data | PostgreSQL lokal atau Supabase, Drizzle ORM | [Skema](server/src/db/schema.js) · [Migrasi](server/drizzle/) |
+
+## Instalasi
+
+Siapkan Git, Node.js 22.12 atau lebih baru, npm, PostgreSQL, dan akses SMTP untuk OTP. Jika memakai Supabase, kamu bisa melewati instalasi PostgreSQL lokal.
+
+### 1. Siapkan proyek
 
 ```powershell
-git clone https://github.com/ptcpkl/UMKM.git
-cd UMKM
+git clone https://github.com/ptcpkl/PesanLokal.git
+cd PesanLokal
 npm run install:all
 npm run env:init
 ```
 
-Perintah tersebut memasang dependensi root, backend, dan frontend dari lockfile; lalu membuat **`server/.env` dan `client/.env`**. File `.env` yang sudah ada dipertahankan. Isi koneksi database, SMTP, dan data admin (`ADMIN_*`) di `server/.env` sebelum melanjutkan:
+Jika sudah punya salinan repo, mulai dari direktori utama dan jalankan `git pull --ff-only origin main` sebelum memasang dependensi. Semua perintah berikut dijalankan dari direktori yang berisi `client/` dan `server/`.
+
+### 2. Atur koneksi
+
+`env:init` membuat `client/.env` dan `server/.env` serta mempertahankan file yang sudah ada. Periksa [contoh konfigurasi server](server/.env.example) lalu lengkapi `server/.env`.
+
+| Variabel | Kegunaan |
+| --- | --- |
+| `DATABASE_URL` | Koneksi PostgreSQL aplikasi. |
+| `MIGRATION_DATABASE_URL` | Koneksi opsional untuk migrasi dan data demo. Pastikan targetnya sesuai sebelum menulis data. |
+| `DATABASE_SSL_CA_FILE` | Lokasi sertifikat CA jika diperlukan untuk koneksi TLS. |
+| `JWT_SECRET`, `OTP_SECRET`, `OWNER_DATA_KEY` | Rahasia server untuk sesi, OTP, dan perlindungan data pemilik. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Koneksi dan identitas pengirim email. |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`, `ADMIN_PHONE` | Konfigurasi admin pertama. Gunakan sandi minimal 12 karakter dengan huruf dan angka, maksimal 72 byte. |
+
+Simpan kredensial hanya di server. Jangan commit file `.env`. Backend mengelola autentikasi sendiri sehingga frontend tidak memerlukan kunci Supabase.
+
+### 3. Jalankan migrasi dan aplikasi
 
 ```powershell
-npm run db:push --prefix server
+npm run db:migrate --prefix server
 npm run email:check --prefix server
 npm run dev
 ```
 
-`db:push` menjalankan migrasi lalu membuat **satu-satunya akun admin** dari `ADMIN_*` (jika belum ada). Seeder dapat dijalankan ulang dengan `npm run db:seed-admin --prefix server` tanpa membuat admin ganda.
+Buka [aplikasi lokal](http://localhost:5173). Alamat dasar API adalah `http://localhost:5000/api`. Pemeriksaan SMTP menguji koneksi dan autentikasi. Untuk memastikan email sampai, daftar dengan alamat yang bisa kamu buka dan masukkan OTP enam digit.
 
-Buka **http://localhost:5173**. API berjalan di **http://localhost:5000/api**. `email:check` memeriksa koneksi dan autentikasi SMTP; pengiriman nyata diuji lewat pendaftaran dan OTP yang diterima di kotak masuk.
+## Akun dan admin
 
-Panduan lengkap: **[SETUP.md](SETUP.md)** · [Backend](server/README.md) · [Kontrak API](server/API.md) · [Frontend](client/README.md).
+Pendaftaran publik membuat akun konsumen. Akun yang memiliki usaha dapat mengakses fitur pelaku usaha. Login menerima email atau nomor HP.
 
-## Akun dan OTP
+Migrasi menjalankan penyiapan admin jika `ADMIN_EMAIL` terisi. Untuk membuat admin pertama setelah migrasi, lengkapi konfigurasi admin dan jalankan `npm run db:seed-admin --prefix server`.
 
-Pendaftaran publik hanya untuk **pelaku usaha** dan meminta nama, nomor HP, email, dan password (minimal 8 karakter berisi huruf dan angka). Server mengirim kode 6 digit lewat SMTP; sesi login baru dibuat setelah kode benar. Halaman daftar menyediakan verifikasi, kirim ulang, hitung mundur, dan pemulihan jika pengiriman gagal. Login menerima nomor HP atau email. Akun belum terverifikasi diarahkan kembali ke langkah OTP.
+**Mengubah `ADMIN_PASSWORD` tidak mengganti sandi admin yang sudah ada.** Gunakan **Profil → Ganti Password** saat sudah masuk. Menjalankan ulang seeder admin dengan konfigurasi baru dapat mengubah email dan mengaktifkan kembali akun admin.
 
-Tidak ada akun demo atau data contoh. Admin hanya satu dan dibuat oleh seeder dari environment; kredensialnya tidak ditampilkan di aplikasi. Semua data akun dan usaha berasal dari database.
+## Data demo
 
-Supabase dipakai sebagai **database PostgreSQL**; autentikasi, JWT, dan OTP dikelola backend Express. Proyek ini tidak membutuhkan `SUPABASE_ANON_KEY` atau `SUPABASE_SERVICE_ROLE_KEY` di frontend.
+Gunakan database khusus demo yang sudah dimigrasi. [Skrip demo](server/scripts/seed-demo.mjs) membuat 100 akun pelaku usaha terverifikasi dan 100 usaha berstatus `approved`. Setiap usaha memiliki tiga item dengan harga dan deskripsi. Ketiga wilayah mencakup semua 19 subkategori kuliner, jasa, dan toko.
 
-## Cakupan backend
+| Wilayah | Usaha | Item |
+| --- | ---: | ---: |
+| Bogor, Jawa Barat | 34 | 102 |
+| Semarang, Jawa Tengah | 33 | 99 |
+| Jayapura, Papua | 33 | 99 |
+| **Total** | **100** | **300** |
 
-- Pendaftaran, verifikasi/kirim ulang OTP, login, profil, perubahan password, dan sesi yang memeriksa status akun.
-- Data pengguna/peserta, daftar pengguna admin, dan penangguhan/pemulihan akun.
-- Tambah, ubah, hapus, dan kelola usaha; promo, jam operasional, foto, koordinat, serta antrean verifikasi.
-- Peta publik, pencarian usaha, favorit, peta komando admin, dan statistik aktivitas.
-- Ulasan, laporan konsumen, moderasi admin, dan dashboard statistik dari database.
-- Pengaturan admin, aturan moderasi, notifikasi, dan riwayat tindakan yang dijelaskan di [API.md](server/API.md).
+Nama, kontak, alamat, dan koordinat merupakan simulasi. Foto ilustrasi dari Unsplash dipakai bergantian dan memerlukan akses internet.
 
-Perubahan antarmuka pada pekerjaan ini terbatas pada alur email/OTP daftar dan login serta konfigurasi startup. **API profil/pengaturan dan fitur backend baru lain tetap perlu dipanggil oleh frontend yang akan memakai fitur tersebut**; pengaturan admin lama pada UI masih menyimpan data perangkat. Kontrak dan batas fitur tercantum dalam dokumentasi API.
+### Periksa sebelum memasukkan data
+
+Kedua perintah ini tidak menulis ke database.
+
+```powershell
+node server/scripts/seed-demo.mjs --check
+node server/scripts/seed-demo.mjs --check-images
+```
+
+### Masukkan data
+
+**Periksa target terlebih dahulu.** Skrip memakai `MIGRATION_DATABASE_URL` jika terisi, lalu `DATABASE_URL` jika kosong. Skrip menolak `NODE_ENV=production`, tetapi tidak dapat mengenali database produksi dari URL saja.
+
+Di PowerShell, masukkan sandi khusus demo sepanjang minimal 12 karakter dan maksimal 72 byte. Semua akun demo baru memakai sandi ini.
+
+```powershell
+$secret = Read-Host "Sandi akun demo" -AsSecureString
+try {
+    $env:DEMO_PASSWORD = [System.Net.NetworkCredential]::new("", $secret).Password
+    node server/scripts/seed-demo.mjs
+} finally {
+    Remove-Item Env:DEMO_PASSWORD -ErrorAction SilentlyContinue
+    $secret.Dispose()
+}
+```
+
+Pada database kosong, tunggu pesan `Baru 100 Email dilewati 0` setelah transaksi selesai. Angka per kota yang muncul di awal hanya menunjukkan hasil validasi. Coba masuk dengan `umkm001@example.test` sampai `umkm100@example.test`.
+
+Jika email sudah ada, skrip melewati akun tersebut tanpa mengganti sandi atau membuat ulang usahanya. Periksa hasil di SQL Editor Supabase atau klien PostgreSQL dengan kueri berikut.
+
+```sql
+SELECT b.address_detail->>'kota' AS kota,
+       count(DISTINCT u.id) AS pemilik,
+       count(b.id) AS usaha,
+       count(*) FILTER (WHERE b.status = 'approved') AS disetujui,
+       sum(jsonb_array_length(b.menu)) AS item
+FROM public.users u
+JOIN public.businesses b ON b.owner_id = u.id
+WHERE u.email IN (
+  SELECT 'umkm' || lpad(n::text, 3, '0') || '@example.test'
+  FROM generate_series(1, 100) AS g(n)
+)
+GROUP BY 1
+ORDER BY 1;
+```
+
+Bandingkan hasil dengan tabel di atas. Jumlah pemilik dan usaha yang disetujui seharusnya sama dengan jumlah usaha di tiap kota.
+
+### Jika muncul `EMAXCONNSESSION`
+
+Slot koneksi sesi Supabase penuh. Pastikan salinan repo sudah diperbarui. Untuk host `*.pooler.supabase.com` dengan port 5432 atau tanpa port, skrip demo otomatis memakai mode transaksi di port 6543. Perubahan ini hanya berlaku selama skrip demo berjalan. Jika masih gagal, tutup koneksi pengembangan yang menganggur dan periksa pemakaian koneksi proyek sebelum mencoba lagi.
 
 ## Error `@phosphor-icons/react`
 
-Paket ini sudah terdaftar di dependensi frontend. Hentikan Vite, lalu dari root repo jalankan:
+Paket ini sudah terdaftar di dependensi frontend. Hentikan Vite, lalu jalankan perintah berikut dari direktori utama.
 
 ```powershell
 npm ci --prefix client
