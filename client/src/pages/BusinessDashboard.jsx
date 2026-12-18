@@ -1,3 +1,4 @@
+import BrandLogo from '../components/BrandLogo.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { MapContainer, TileLayer, Marker, Circle, useMap } from 'react-leaflet';
@@ -628,8 +629,7 @@ export default function BusinessDashboard() {
       <div className="lg:hidden shrink-0 bg-navy-800 text-blue-300 px-4 pt-3 pb-2.5">
         <div className="flex items-center gap-2">
           <Link to="/" className="flex items-center gap-2 font-heading font-extrabold text-base text-blue-50">
-            <span className="bg-yellow-500 text-navy-800 p-1.5 rounded-full"><MapPin size={14} /></span>
-            <span>PesanLokal<span className="text-yellow-500">.</span></span>
+            <BrandLogo dark className="w-32 sm:w-36" />
           </Link>
           <span className="text-[9px] font-bold uppercase tracking-widest text-navy-500 mt-0.5">Usaha</span>
           <ProfileMenu className="ml-auto" logoutTo="/login" />
@@ -647,8 +647,7 @@ export default function BusinessDashboard() {
       <aside className="hidden lg:flex flex-col shrink-0 w-64 bg-navy-800 text-blue-300 m-3 rounded-3xl p-5 relative overflow-hidden">
         <div className="blob-morph absolute -top-16 -right-16 w-48 h-48 bg-yellow-500/10 pointer-events-none" aria-hidden="true" />
         <Link to="/" className="relative flex items-center gap-2 font-heading font-extrabold text-lg text-blue-50">
-          <span className="bg-yellow-500 text-navy-800 p-1.5 rounded-full"><MapPin size={16} /></span>
-          <span>PesanLokal<span className="text-yellow-500">.</span></span>
+          <BrandLogo dark className="w-32 sm:w-36" />
         </Link>
         <p className="relative text-[10px] font-bold uppercase tracking-widest text-navy-500 mt-1.5 ml-0.5">Dashboard Pelaku Usaha</p>
 

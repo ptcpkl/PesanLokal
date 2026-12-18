@@ -1,3 +1,4 @@
+import BrandLogo from './BrandLogo.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 
@@ -314,55 +315,18 @@ function Scene({ reduce }) {
 
 // wordmark "pesan lokal": huruf o menjadi roda/penanda lokasi seperti logo referensi
 function Wordmark({ reduce }) {
-  const d0 = reduce ? 0 : T.logo;
-  const letter = (i) => ({
-    initial: { opacity: 0, y: reduce ? 0 : 26, scale: reduce ? 1 : 0.6 },
-    animate: { opacity: 1, y: 0, scale: 1 },
-    transition: { type: 'spring', stiffness: 420, damping: 18, delay: d0 + 0.05 + i * 0.05 },
-  });
-  const left = 'pesan'.split('');
   return (
-    <h1 className="relative flex items-end font-heading font-extrabold lowercase tracking-tight text-[3.25rem] sm:text-7xl leading-none" style={{ color: INK }} aria-label="PesanLokal">
-      {left.map((ch, i) => <motion.span key={`a${i}`} {...letter(i)} className="inline-block" aria-hidden="true">{ch}</motion.span>)}
-      <motion.span {...letter(5)} className="inline-block w-[0.18em]" aria-hidden="true" />
-      <motion.span {...letter(6)} className="inline-block" aria-hidden="true">l</motion.span>
-
-      {/* o = roda yang menggelinding masuk, lalu pin muncul di atasnya */}
-      <motion.span
-        className="relative inline-block w-[0.58em] h-[0.58em] mx-[0.03em] mb-[0.1em]"
-        initial={{ x: reduce ? 0 : '-2.6em', rotate: reduce ? 0 : -540, opacity: 0 }}
-        animate={{ x: 0, rotate: 0, opacity: 1 }}
-        transition={{ duration: 0.75, delay: d0, ease: [0.22, 1, 0.36, 1] }}
-        aria-hidden="true"
-      >
-        <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full overflow-visible">
-          <circle cx="50" cy="50" r="38" fill="none" stroke={INK} strokeWidth="20" />
-          <motion.circle
-            cx="50" cy="50" r="17" fill={YELLOW}
-            initial={{ scale: 0 }} animate={{ scale: 1 }}
-            transition={{ type: 'spring', stiffness: 500, damping: 14, delay: d0 + 0.7 }}
-            style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
-          />
-        </svg>
-        <motion.span
-          className="absolute left-1/2 bottom-full w-[0.42em] -ml-[0.06em] mb-[0.02em] origin-bottom-left"
-          initial={{ scaleY: 0, rotate: 0 }}
-          animate={reduce ? { scaleY: 1 } : { scaleY: 1, rotate: [0, -12, 6, 0] }}
-          transition={{ scaleY: { type: 'spring', stiffness: 520, damping: 15, delay: d0 + 0.85 }, rotate: { duration: 0.9, delay: d0 + 1.05 } }}
-        >
-          <svg viewBox="0 0 40 44" className="w-full h-auto overflow-visible">
-            <rect x="0" y="4" width="4" height="40" rx="2" fill={INK} />
-            <path d="M4 4h26l-6 8 6 8H4z" fill={YELLOW} />
-          </svg>
-        </motion.span>
-      </motion.span>
-
-      {'kal'.split('').map((ch, i) => <motion.span key={`b${i}`} {...letter(7 + i)} className="inline-block" aria-hidden="true">{ch}</motion.span>)}
-    </h1>
+    <motion.h1
+      className="relative w-full max-w-[26rem]"
+      initial={{ opacity: 0, y: reduce ? 0 : 18, scale: reduce ? 1 : 0.9 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ type: 'spring', stiffness: 230, damping: 19, delay: reduce ? 0 : T.logo }}
+    >
+      <BrandLogo dark className="w-full" />
+    </motion.h1>
   );
 }
 
-// titik muat: mengecil ke kanan seperti referensi, menyala bergantian
 function LoadingDots({ reduce }) {
   const sizes = [9, 8, 7, 6, 5];
   return (
@@ -432,7 +396,7 @@ export default function SplashScreen() {
             {!reduce && <Scene reduce={reduce} />}
 
             <div className="absolute inset-0 flex flex-col items-center justify-center px-6">
-              {/* cahaya lembut di belakang logo saat roda mendarat */}
+              {/* cahaya lembut di belakang logo */}
               <motion.div
                 className="absolute w-[34rem] h-[34rem] max-w-[120vw] rounded-full pointer-events-none"
                 style={{ background: 'radial-gradient(circle, rgba(255,201,20,.16) 0%, rgba(255,201,20,0) 60%)' }}

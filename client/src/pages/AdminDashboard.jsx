@@ -1,3 +1,4 @@
+import BrandLogo from '../components/BrandLogo.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence, color } from 'motion/react';
@@ -314,8 +315,7 @@ export default function AdminDashboard() {
       <div className="lg:hidden shrink-0 bg-navy-800 text-blue-300 px-4 pt-3 pb-2.5">
         <div className="flex items-center gap-2">
           <Link to="/" className="flex items-center gap-2 font-heading font-extrabold text-base text-blue-50">
-            <span className="bg-yellow-500 text-navy-800 p-1.5 rounded-full"><MapPin size={14} /></span>
-            <span>PesanLokal<span className="text-yellow-500">.</span></span>
+            <BrandLogo dark className="w-32 sm:w-36" />
           </Link>
           <span className="text-[9px] font-bold uppercase tracking-widest text-navy-500 mt-0.5">Admin</span>
           <ProfileMenu className="ml-auto" logoutTo="/login" />
@@ -353,8 +353,7 @@ export default function AdminDashboard() {
         <div className="blob-morph absolute -top-16 -right-16 w-48 h-48 bg-yellow-500/10 pointer-events-none" aria-hidden="true" />
         <div className="relative flex items-center gap-2">
           <Link to="/" className="flex items-center gap-2 font-heading font-extrabold text-lg text-blue-50 min-w-0">
-            <span className="bg-yellow-500 text-navy-800 p-1.5 rounded-full shrink-0"><MapPin size={16} /></span>
-            {!sidebarCollapsed && <span className="truncate">PesanLokal<span className="text-yellow-500">.</span></span>}
+            <BrandLogo dark compact={sidebarCollapsed} className={sidebarCollapsed ? "w-7" : "w-36"} />
           </Link>
           <button
             type="button"

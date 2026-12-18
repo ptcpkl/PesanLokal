@@ -1,3 +1,4 @@
+import BrandLogo from '../components/BrandLogo.jsx';
 import { useEffect, useState, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, useScroll, useTransform, AnimatePresence, useMotionValueEvent } from 'motion/react';
@@ -386,8 +387,8 @@ export default function Landing() {
             </form>
           ) : (
             <>
-<Link to="/" aria-current={!activeSection ? "location" : undefined} className="flex items-center shrink-0" aria-label="PesanLokal">
-            <img src="/pesanlokal-logo.svg" alt="PesanLokal" className="h-10 w-auto max-w-[230px] object-contain" />
+          <Link to="/" aria-current={!activeSection ? "page" : undefined} className="flex items-center shrink-0" aria-label="PesanLokal">
+            <BrandLogo dark={scrolled && !navOnBlue} className="w-[clamp(7.25rem,36vw,10.5rem)]" />
           </Link>
           <div className={`hidden lg:flex items-center gap-7 text-sm font-semibold mx-auto transition-colors ${!scrolled || navOnBlue ? 'text-navy-600' : 'text-blue-300'}`}>
             {NAV_LINKS.map((l) => (l.to
