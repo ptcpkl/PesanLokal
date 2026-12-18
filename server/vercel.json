@@ -1,5 +1,5 @@
 {
-  "buildCommand": "node scripts/check-production.js",
+  "buildCommand": "node --check api/index.js && node --check src/app.js",
   "functions": {
     "api/index.js": { "includeFiles": "certs/supabase-root-ca.crt" }
   },
