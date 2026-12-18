@@ -50,17 +50,25 @@ export async function fetchRoutes(from, to, mode, { signal, alternatives = true 
 
   let lastError;
   for (const url of urls) {
+    // Older Safari and WebViews support AbortController but not AbortSignal.any.
+    const request = new AbortController();
+    const cancel = () => request.abort();
+    if (signal?.aborted) throw new DOMException('Dibatalkan', 'AbortError');
+    signal?.addEventListener('abort', cancel, { once: true });
+    const timer = setTimeout(cancel, 12000);
     try {
-      const timeout = AbortSignal.timeout(12000);
-      const res = await fetch(url, { signal: signal ? AbortSignal.any([signal, timeout]) : timeout });
+      const res = await fetch(url, { signal: request.signal });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       if (data.code !== 'Ok' || !data.routes?.length) return null;
       const routes = data.routes.filter(r => r.geometry?.coordinates?.length >= 2 && r.legs?.[0]?.steps?.length);
       return routes.length ? routes.slice(0, 3).map(parse) : null;
     } catch (err) {
-      if (err.name === 'AbortError') throw err;
-      lastError = err;
+      if (signal?.aborted) throw err;
+      lastError = request.signal.aborted ? new Error('Waktu permintaan rute habis') : err;
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', cancel);
     }
   }
   throw lastError;
