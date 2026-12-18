@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { MapContainer, useMapEvents } from 'react-leaflet';
-import { MapPin, Search, X } from 'lucide-react';
+import { LocateFixed, MapPin, Search, X } from 'lucide-react';
 import { BaseTiles } from './MapLayers.jsx';
 import { geocodeArea } from '../../lib/geocode.js';
 import { parsePoint } from '../../lib/origin.js';
@@ -21,7 +21,7 @@ function PickCenter({ onChange }) {
   return null;
 }
 
-export default function OriginPicker({ initial, onCancel, onPick }) {
+export default function OriginPicker({ initial, onCancel, onPick, onGPS }) {
   const dialog = useRef(null);
   const map = useRef(null);
   const request = useRef(null);
@@ -73,9 +73,9 @@ export default function OriginPicker({ initial, onCancel, onPick }) {
         <h2 className="font-heading font-bold text-lg">Pilih titik awal</h2>
         <button type="button" aria-label="Batal" onClick={onCancel} className="p-3"><X size={20}/></button>
       </header>
-      <p className="text-sm px-5 text-slate-600">Cari alamat, ketuk peta, atau geser peta ke bawah pin.</p>
+      <p className="text-sm px-5 text-slate-600">Tanpa GPS, isi alamat atau geser peta sampai pin berada di titik awalmu.</p>
       <form className="m-3 flex rounded-full border border-slate-300 focus-within:ring-2 focus-within:ring-teal-600 p-1" onSubmit={search}>
-        <input type="search" aria-label="Alamat atau koordinat" placeholder="Alamat atau lat, lng" value={query}
+        <input type="search" aria-label="Alamat atau koordinat" placeholder="Alamat, kota atau koordinat" value={query}
           className="min-w-0 flex-1 px-3 text-base outline-none" onChange={e => {
             request.current?.abort();
             request.current = null;
@@ -85,6 +85,10 @@ export default function OriginPicker({ initial, onCancel, onPick }) {
           }} />
         <button type="submit" aria-label="Cari titik awal" disabled={loading || !query.trim()} className="rounded-full size-10 grid place-items-center bg-teal-700 text-white disabled:bg-slate-400"><Search size={18}/></button>
       </form>
+      {onGPS && <button type="button" onClick={onGPS} aria-label="Gunakan lokasi perangkat"
+        className="mx-4 mb-3 flex items-center gap-2 rounded-full bg-teal-50 px-4 py-3 text-sm font-semibold text-teal-800 hover:bg-teal-100">
+        <LocateFixed size={17}/> Gunakan lokasi perangkat (GPS)
+      </button>}
       {error && <p role="alert" className="text-sm px-4 pb-2 text-danger">{error}</p>}
       <div className="relative h-[clamp(10rem,40dvh,22rem)]">
         <MapContainer ref={map} center={initial} zoom={14} className="h-full w-full">

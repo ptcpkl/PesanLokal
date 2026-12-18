@@ -731,7 +731,7 @@ export default function BusinessDetailPanel({
                   <div className="flex items-center gap-1">
                     <button type="button" onClick={onPickOrigin} aria-label="Pilih titik awal" className="flex-1 min-w-0 text-left rounded-xl bg-teal-50 border border-teal-200 px-3 py-2">
                       <span className="block truncate text-sm font-semibold text-teal-900">{originName}</span>
-                      <span className="block text-xs text-teal-700">Alamat atau pin di peta</span>
+                      <span className="block text-xs text-teal-700">Isi manual tanpa GPS</span>
                     </button>
                     <button type="button" onClick={onGPS} className="shrink-0 grid justify-items-center gap-1 px-2 py-1 text-xs font-semibold text-teal-800" aria-label="Pakai GPS">
                       <LocateFixed size={17}/>GPS
@@ -756,7 +756,7 @@ export default function BusinessDetailPanel({
                   <p className="flex items-start gap-2 text-sm text-slate-700 font-semibold"><CircleAlert size={16} className="shrink-0 mt-0.5" /> {routeError.message}</p>
                   {routeError.location && <button onClick={onPickOrigin} className="w-full py-2 mt-3 rounded-full bg-teal-700 text-white font-semibold text-sm">Pilih lokasi manual</button>}
                   <div className="flex flex-wrap gap-2 mt-3">
-                    <button type="button" onClick={() => onRoute(biz, routeMode)} className="text-xs font-bold text-navy-700 border border-blue-300 hover:bg-blue-50 px-3 py-2 rounded-full transition-colors">Coba lagi</button>
+                    <button type="button" onClick={routeError.location ? onGPS : () => onRoute(biz, routeMode)} className="text-xs font-bold text-navy-700 border border-blue-300 hover:bg-blue-50 px-3 py-2 rounded-full transition-colors">Coba lagi</button>
                     <a href={gmapsDir} target="_blank" rel="noreferrer" className="text-xs font-bold text-blue-50 bg-navy-800 hover:bg-navy-700 px-3 py-2 rounded-full transition-colors">Buka di Google Maps</a>
                   </div>
                 </div>

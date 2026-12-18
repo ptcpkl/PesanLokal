@@ -20,3 +20,22 @@ export function deviceOrigin(fix) {
     previewOnly: !precise,
   };
 }
+
+// Invoke from a user gesture. Each retry must ask the browser for a fresh fix.
+export async function requestOrigin(geo) {
+  if (!geo?.getCurrentPosition) throw new Error('NO_GEOLOCATION');
+  const fix = await new Promise((resolve, reject) => {
+    geo.getCurrentPosition(resolve, reject, {
+      enableHighAccuracy: true, maximumAge: 0, timeout: 12000,
+    });
+  });
+  const start = deviceOrigin(fix);
+  if (!geo.watchPosition) start.previewOnly = true;
+  return start;
+}
+
+export function locationHelp(error) {
+  if (error.code === 1) return 'Buka pengaturan situs di browser, pilih Lokasi → Izinkan, lalu tekan Coba lagi. Kamu juga bisa memilih titik tanpa GPS.';
+  if (error.message === 'NO_GEOLOCATION') return 'Lokasi perangkat tidak tersedia. Gunakan HTTPS atau pilih titik secara manual.';
+  return 'Lokasi perangkat belum tersedia. Coba lagi atau pilih alamat dan pin tanpa GPS.';
+}
