@@ -66,8 +66,8 @@ function pinIcon(biz, { selected, hovered, favorite, showLabel, open }) {
   const key = `${biz.id}|${selected}|${hovered}|${favorite}|${showLabel}|${open}`;
   return cached(key, () => {
     const s = selected ? 37 : hovered ? 32 : 26;
-    const fill = selected ? '#d93025' : biz.category === 'kuliner' ? '#e0493c' : st.color;
-    const ring = '#fff';
+    const fill = selected ? '#FFC914' : st.color;
+    const ring = selected ? '#0F1E3D' : '#fff';
     const dot = !hovered ? null : open === true ? '#2E9E6B' : open === false ? '#E05252' : null;
     const label = showLabel || selected || hovered
       ? `<span class="pl-pin-label${selected ? ' is-sel' : ''}">${esc(biz.name.length > 22 ? `${biz.name.slice(0, 21)}…` : biz.name)}</span>`
@@ -77,8 +77,7 @@ function pinIcon(biz, { selected, hovered, favorite, showLabel, open }) {
       html: `<div class="pl-pin-wrap${selected ? ' is-sel' : ''}" aria-hidden="true" style="width:${s}px;height:${s * 1.25}px">
         <svg viewBox="0 0 40 50" width="${s}" height="${s * 1.25}" aria-hidden="true">
           <path d="M20 49c-1-6-17-17-17-30a17 17 0 1 1 34 0c0 13-16 24-17 30z" fill="${fill}" stroke="${ring}" stroke-width="${selected ? 3 : 2.5}"/>
-          ${selected ? '<circle cx="20" cy="19" r="7" fill="#921d18"/>' :
-            `<path transform="translate(9,8) scale(.91)" d="${glyphs[biz.category] ?? glyphs.toko}" fill="none" stroke="white" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`}
+          <path transform="translate(9,8) scale(.91)" d="${glyphs[biz.category] ?? glyphs.toko}" fill="none" stroke="${selected ? '#0F1E3D' : 'white'}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
         </svg>
         ${dot ? `<span class="pl-pin-dot" style="background:${dot}"></span>` : ''}
         ${favorite ? '<span class="pl-pin-fav">♥</span>' : ''}
