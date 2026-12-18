@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { deviceOrigin, parsePoint } from '../src/lib/origin.js';
+import { deviceOrigin, parsePoint, requestOrigin, locationHelp } from '../src/lib/origin.js';
 import { fetchRoutes } from '../src/lib/routing.js';
 
 test('latitude first, negative coordinates, address and invalid range', () => {
@@ -30,4 +30,29 @@ test('cancelling an obsolete request skips the fallback server', async t => {
   });
   await assert.rejects(fetchRoutes([-6.6,106.8],[-6.59,106.81],'driving',{signal:c.signal}), { name:'AbortError' });
   assert.equal(fetch.mock.callCount(), 1);
+});
+
+test('explicit retry requests a fresh device position after denial', async () => {
+  let attempts = 0;
+  const geo = {
+    getCurrentPosition(ok, fail, options) {
+      assert.equal(options.maximumAge, 0);
+      if (++attempts === 1) fail({ code: 1 });
+      else ok({ coords: { latitude: -6.6, longitude: 106.8, accuracy: 12 } });
+    },
+    watchPosition() {},
+  };
+  await assert.rejects(requestOrigin(geo), error => locationHelp(error).includes('Izinkan'));
+  const start = await requestOrigin(geo);
+  assert.equal(attempts, 2);
+  assert.equal(start.previewOnly, false);
+  assert.deepEqual(start.pos, [-6.6, 106.8]);
+});
+
+test('unsupported location and devices without tracking have manual or preview options', async () => {
+  await assert.rejects(requestOrigin(undefined), error => locationHelp(error).includes('manual'));
+  const start = await requestOrigin({
+    getCurrentPosition(ok) { ok({ coords: { latitude: -6, longitude: 107, accuracy: 3 } }); },
+  });
+  assert.equal(start.previewOnly, true);
 });
