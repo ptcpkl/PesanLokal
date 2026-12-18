@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360" role="img" aria-labelledby="title">
+<title id="title">PesanLokal. Temukan usaha di sekitar rumahmu.</title>
+<defs>
+  <pattern id="blocks" width="208" height="148" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)">
+    <rect width="208" height="148" fill="#f6fbff"/>
+    <path fill="#dcebf5" d="M6 6h74v136H6zM91 6h111v65H91zM91 82h111v60H91z"/>
+    <path fill="#c3dfed" d="M15 15h26v49H15zM15 76h56v21H15zM103 20h49v36h-49zM162 20h29v36h-29zM103 96h87v30h-87z"/>
+  </pattern>
+  <clipPath id="frame"><rect width="1200" height="360" rx="28"/></clipPath>
+</defs>
+<g clip-path="url(#frame)">
+  <rect width="1200" height="360" fill="url(#blocks)"/>
+  <path d="M1110 -30Q1015 102 1160 200T1140 410" fill="none" stroke="#8fbedc" stroke-width="50"/>
+  <path d="M732 249C630 132 847 54 933 126S1102 245 1031 298" fill="none" stroke="#24406b" stroke-width="6" stroke-linecap="round" stroke-dasharray="5 14"/>
+  <path d="M0 0H650C735 110 540 211 673 360H0Z" fill="#0f1e3d"/>
+  <g font-family="Arial,Helvetica,sans-serif">
+    <path d="M64 79h46" stroke="#ffc914" stroke-width="5"/>
+    <text x="126" y="86" fill="#b8d8ea" font-size="18" font-weight="bold" letter-spacing="4">DIREKTORI UMKM</text>
+    <text x="58" y="192" font-size="92" font-weight="bold" letter-spacing="-5" fill="white">PesanLokal<tspan fill="#ffc914">.</tspan></text>
+    <text x="64" y="252" fill="#dcebf5" font-size="27">Temukan usaha di sekitar rumahmu.</text>
+  </g>
+  <g stroke="#0f1e3d" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="732" cy="249" r="17" fill="white"/><circle cx="732" cy="249" r="6" fill="#0f1e3d"/>
+    <path d="M1031 307q-42-42-42-66a42 42 0 1 1 84 0q0 24-42 66Z" fill="#ffc914"/>
+    <circle cx="1031" cy="241" r="14" fill="white"/>
+    <g transform="translate(788 72)">
+      <rect x="13" y="73" width="184" height="121" rx="5" fill="#fff"/>
+      <path d="M34 194v-77h48v77M100 117h76v52h-76z" fill="#8fbedc"/>
+      <path d="M138 118v50M71 154v6M3 194h206"/>
+      <path d="M0 60 22 12h166l22 48v11a21 21 0 0 1-42 0 21 21 0 0 1-42 0 21 21 0 0 1-42 0 21 21 0 0 1-42 0 21 21 0 0 1-42 0Z" fill="#ffc914"/>
+      <path d="M42 71V60l13-48h33l-4 48v11a21 21 0 0 1-42 0Zm84 0V60l-4-48h33l13 48v11a21 21 0 0 1-42 0Z" fill="white"/>
+      <path d="M0 60h210M87-5l-6-17M105-7v-22M123-5l6-17"/>
+    </g>
+  </g>
+</g>
+</svg>
