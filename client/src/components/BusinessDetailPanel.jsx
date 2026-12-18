@@ -77,8 +77,8 @@ function Row({ icon: Icon, children, onClick, href, action, actionLabel, onActio
 
 function RoundAction({ icon: Icon, label, onClick, href, active, primary }) {
   const circle = `w-11 h-11 rounded-full flex items-center justify-center transition-colors ${
-    primary ? 'bg-navy-800 text-yellow-500 group-hover:bg-navy-700'
-      : active ? 'bg-navy-800 text-blue-50' : 'bg-blue-100 text-navy-700 group-hover:bg-blue-200'
+    primary ? 'bg-[#007c83] text-white group-hover:bg-teal-800'
+      : active ? 'bg-teal-700 text-white' : 'bg-cyan-100 text-teal-800 group-hover:bg-cyan-200'
   }`;
   const inner = (
     <>
@@ -112,14 +112,14 @@ const stepIcon = (s) => {
 };
 
 export default function BusinessDetailPanel({
-  biz, category, userPos, hasPreciseLocation, search, onSearch,
+  biz, category, userPos, hasPreciseLocation,
   route, routing, routeError, routeMode, onRouteMode, onRoute, onClearRoute, onClose, onNearby, onLocate,
   isSaved, onSaveFavorite, startInDirections = false, onPickAlt, onStartNav, focusStep, onFocusStep, onViewChange,
 }) {
   const { user } = useAuth();
   const [view, setView] = useState(startInDirections ? 'directions' : 'place');
   const [tab, setTab] = useState('ringkasan');
-  const [stuck, setStuck] = useState(false);
+
   const [hoursOpen, setHoursOpen] = useState(false);
   const [stepsOpen, setStepsOpen] = useState(true);
   const [toast, setToast] = useState(null);
@@ -326,29 +326,12 @@ export default function BusinessDetailPanel({
       <AnimatePresence mode="wait" initial={false}>
         {/* ═══ TAMPILAN TEMPAT ═══ */}
         {view === 'place' && (
-          <motion.div key="place" initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }} transition={{ duration: 0.18 }} className="flex-1 overflow-y-auto" onScroll={(e) => setStuck(e.currentTarget.scrollTop > 120)}>
-            {/* kotak pencarian menempel di atas saat digulir; latar putih muncul setelah foto lewat */}
+          <motion.div key="place" initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }} transition={{ duration: 0.18 }} className="flex-1 overflow-y-auto">
             <div className="hidden md:block sticky top-0 z-20 h-0">
-              <div className={`absolute inset-x-0 top-0 h-[68px] bg-white border-b border-blue-200 transition-opacity duration-200 ${stuck ? 'opacity-100' : 'opacity-0'}`} aria-hidden="true" />
-              <div className={`absolute top-3 inset-x-3 flex items-center h-11 bg-white rounded-xl px-1 ring-1 transition-shadow duration-200 ${stuck ? 'ring-blue-200' : 'ring-navy-900/10 shadow-lg shadow-navy-900/15'}`}>
-                <button type="button" onClick={onClose} className="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-blue-100 text-navy-700 transition-colors" aria-label="Kembali ke hasil pencarian">
-                  <ArrowLeft size={18} />
-                </button>
-                <span className="w-px h-5 bg-blue-200 mx-1" aria-hidden="true" />
-                <label htmlFor="panel-search" className="sr-only">Cari usaha</label>
-                <input
-                  id="panel-search"
-                  value={search || biz.name}
-                  onChange={(e) => { onSearch(e.target.value); onClose(e.target.value); }}
-                  onFocus={(e) => e.target.select()}
-                  className="flex-1 min-w-0 bg-transparent outline-none text-sm text-navy-800 px-2"
-                />
-                <button type="button" onClick={() => { onSearch(''); onClose(''); }} className="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-blue-100 text-navy-500 transition-colors" aria-label="Hapus pencarian dan tutup">
-                  <X size={17} />
-                </button>
-              </div>
+              <button type="button" onClick={() => onClose()} aria-label="Kembali ke hasil pencarian"
+                className="absolute top-3 right-3 grid place-items-center size-9 rounded-full shadow-md bg-white text-slate-800 hover:bg-slate-100"><X size={18}/></button>
             </div>
-            <div className="relative h-48 md:h-56 bg-blue-100">
+            <div className="relative h-48 md:h-60 bg-blue-100">
               {biz.photo || biz.photo_url ? (
                 <img src={biz.photo ?? biz.photo_url} alt={`Foto ${biz.name}`} className="w-full h-full object-cover" />
               ) : (
@@ -376,17 +359,17 @@ export default function BusinessDetailPanel({
             </div>
 
             {/* tab */}
-            <div className="sticky top-[68px] z-10 bg-white mt-3 border-b border-blue-200 flex px-2" role="tablist" aria-label="Bagian detail usaha">
+            <div className="sticky top-0 md:pr-14 z-10 bg-white mt-3 border-b border-blue-200 flex px-2" role="tablist" aria-label="Bagian detail usaha">
               {TABS.map((t) => (
                 <button
                   key={t.key}
                   role="tab"
                   aria-selected={tab === t.key}
                   onClick={() => setTab(t.key)}
-                  className={`relative flex-1 py-3 text-sm font-semibold transition-colors ${tab === t.key ? 'text-navy-800' : 'text-navy-500 hover:text-navy-700'}`}
+                  className={`relative flex-1 py-3 text-sm font-semibold transition-colors ${tab === t.key ? 'text-[#007c83]' : 'text-navy-500 hover:text-navy-700'}`}
                 >
                   {t.label}
-                  {tab === t.key && <motion.span layoutId="place-tab" className="absolute bottom-0 inset-x-4 h-[3px] bg-navy-800 rounded-t-full" />}
+                  {tab === t.key && <motion.span layoutId="place-tab" className="absolute bottom-0 inset-x-4 h-[3px] bg-[#007c83] rounded-t-full" />}
                 </button>
               ))}
             </div>

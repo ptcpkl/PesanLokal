@@ -55,15 +55,20 @@ const cached = (key, make) => {
   return iconCache.get(key);
 };
 
-// pin tetes ala Google Maps: warna kategori, emoji, titik status buka, label nama saat zoom dekat
+const glyphs = {
+  kuliner: 'M6 3v6a3 3 0 0 0 6 0V3 M9 3v18 M18 21V3q-4 3-4 10h4',
+  jasa: 'M14 6l4 4 3-3a6 6 0 0 1-7 7l-7 7a3 3 0 0 1-4-4l7-7a6 6 0 0 1 7-7z',
+  toko: 'M4 8h16l1 13H3z M9 10V6a3 3 0 0 1 6 0v4',
+};
+
 function pinIcon(biz, { selected, hovered, favorite, showLabel, open }) {
   const st = styleOf(biz.category);
   const key = `${biz.id}|${selected}|${hovered}|${favorite}|${showLabel}|${open}`;
   return cached(key, () => {
-    const s = selected ? 46 : hovered ? 40 : 34;
-    const fill = selected ? '#16294F' : st.color;
-    const ring = selected ? '#FFC914' : '#fff';
-    const dot = open === true ? '#2E9E6B' : open === false ? '#E05252' : null;
+    const s = selected ? 37 : hovered ? 32 : 26;
+    const fill = selected ? '#d93025' : biz.category === 'kuliner' ? '#e0493c' : st.color;
+    const ring = '#fff';
+    const dot = !hovered ? null : open === true ? '#2E9E6B' : open === false ? '#E05252' : null;
     const label = showLabel || selected || hovered
       ? `<span class="pl-pin-label${selected ? ' is-sel' : ''}">${esc(biz.name.length > 22 ? `${biz.name.slice(0, 21)}…` : biz.name)}</span>`
       : '';
@@ -72,9 +77,9 @@ function pinIcon(biz, { selected, hovered, favorite, showLabel, open }) {
       html: `<div class="pl-pin-wrap${selected ? ' is-sel' : ''}" aria-hidden="true" style="width:${s}px;height:${s * 1.25}px">
         <svg viewBox="0 0 40 50" width="${s}" height="${s * 1.25}" aria-hidden="true">
           <path d="M20 49c-1-6-17-17-17-30a17 17 0 1 1 34 0c0 13-16 24-17 30z" fill="${fill}" stroke="${ring}" stroke-width="${selected ? 3 : 2.5}"/>
-          <circle cx="20" cy="19" r="11.5" fill="#fff"/>
+          ${selected ? '<circle cx="20" cy="19" r="7" fill="#921d18"/>' :
+            `<path transform="translate(9,8) scale(.91)" d="${glyphs[biz.category] ?? glyphs.toko}" fill="none" stroke="white" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`}
         </svg>
-        <span class="pl-pin-emoji" style="font-size:${s * 0.36}px;top:${s * 0.2}px">${st.emoji}</span>
         ${dot ? `<span class="pl-pin-dot" style="background:${dot}"></span>` : ''}
         ${favorite ? '<span class="pl-pin-fav">♥</span>' : ''}
         ${label}

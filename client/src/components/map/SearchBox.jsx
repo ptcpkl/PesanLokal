@@ -62,12 +62,11 @@ export default function SearchBox({ value, onChange, onSubmit, onPickPlace, pool
   }, [sugg, recent, start, value]);
 
   const commit = (text) => {
-    pushRecent(text);
+    onSubmit(text);
     setRecent(readRecent());
     setOpen(false);
     setActive(-1);
     input.current?.blur();
-    onSubmit(text);
   };
 
   const pick = (item) => {
@@ -99,8 +98,8 @@ export default function SearchBox({ value, onChange, onSubmit, onPickPlace, pool
   };
 
   const shell = floating
-    ? 'h-[52px] bg-white rounded-full pl-1.5 pr-1.5 ring-1 ring-navy-900/10 shadow-lg shadow-navy-900/15 focus-within:ring-navy-500'
-    : 'bg-blue-50 rounded-xl px-3.5 h-11 ring-1 ring-transparent focus-within:bg-white focus-within:ring-navy-500';
+    ? 'h-[52px] md:h-12 bg-white rounded-full pl-1.5 md:pl-5 pr-1.5 ring-1 ring-navy-900/10 shadow-lg shadow-navy-900/15 focus-within:ring-navy-500'
+    : 'bg-white rounded-full px-4 h-12 ring-1 ring-slate-200 focus-within:bg-white focus-within:ring-navy-500';
   const showList = open && items.length > 0;
   const firstQuery = items.findIndex((x) => x.kind === 'query');
   const firstPopular = items.findIndex((x) => x.kind === 'popular');
@@ -109,8 +108,8 @@ export default function SearchBox({ value, onChange, onSubmit, onPickPlace, pool
     <div ref={wrap} className="relative">
       <div className={`flex items-center gap-1.5 transition-colors ${shell} ${showList && !floating ? '!rounded-b-none !bg-white !ring-navy-900/15' : ''}`}>
         {floating
-          ? <BackButton variant="ghost" label="" onClick={onBack} className="shrink-0 !rounded-full" />
-          : <Search size={16} className="text-navy-500 shrink-0" aria-hidden="true" />}
+          ? <BackButton variant="ghost" label="" onClick={onBack} className="md:hidden shrink-0 !rounded-full" />
+          : null}
         <input
           ref={input}
           role="combobox"
@@ -129,20 +128,18 @@ export default function SearchBox({ value, onChange, onSubmit, onPickPlace, pool
             setOpen(Boolean(next.trim()));
             setActive(-1);
           }}
-          onFocus={() => { setOpen(true); onFocus?.(); }}
+          onFocus={() => { setRecent(readRecent()); setOpen(true); onFocus?.(); }}
           onKeyDown={onKey}
           placeholder={placeholder}
           className={`min-w-0 flex-1 outline-none text-navy-800 placeholder:text-navy-500 bg-transparent ${floating ? 'text-base' : 'text-sm'}`}
         />
+        <button type="button" disabled={!value.trim()} onClick={() => commit(value)}
+          aria-label="Cari" className={`grid size-10 shrink-0 place-items-center rounded-full disabled:cursor-default ${floating ? 'bg-yellow-500 text-navy-900 md:bg-transparent md:text-[#007c83] order-last md:order-none' : 'text-slate-600'} hover:bg-slate-100`}>
+          <Search size={19} aria-hidden="true" />
+        </button>
         {value && (
           <button type="button" onClick={() => { onChange(''); onSubmit(''); setOpen(false); input.current?.blur(); }} className="p-2 text-navy-500 hover:text-navy-800" aria-label="Hapus pencarian">
             <X size={16} />
-          </button>
-        )}
-        {floating && (
-          <button type="button" disabled={!value.trim()} onClick={() => commit(value)}
-            aria-label="Cari" className="grid size-10 shrink-0 place-items-center rounded-full bg-yellow-500 hover:bg-yellow-400 text-navy-900 disabled:cursor-default">
-            <Search size={19} aria-hidden="true" />
           </button>
         )}
       </div>

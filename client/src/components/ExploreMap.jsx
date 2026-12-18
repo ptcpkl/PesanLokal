@@ -1,4 +1,4 @@
-import BrandLogo from './BrandLogo.jsx';
+import ExploreRail from './map/ExploreRail.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MapContainer, Marker, ScaleControl, useMap } from 'react-leaflet';
@@ -6,19 +6,20 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import axios from 'axios';
 import { motion, AnimatePresence } from 'motion/react';
-import { Star, Navigation, X, Search, LocateFixed, List, AlertTriangle, ChevronLeft, ChevronRight, Tag, Radar } from 'lucide-react';
-import BackButton from './BackButton.jsx';
+import { Star, Navigation, X, Search, List, AlertTriangle, ChevronLeft, ChevronRight, Tag, Radar } from 'lucide-react';
+import { Utensils, Coffee, ShoppingBag, Wrench, CakeSlice, Shirt, Scissors, Share2, UserRound, Clock3, Bookmark, Banknote, ChevronDown, SlidersHorizontal } from 'lucide-react';
 import ProfileMenu from './ProfileMenu.jsx';
 import BusinessDetailPanel, { googleTravelMode } from './BusinessDetailPanel.jsx';
 import SmartSearchHints from './SmartSearchHints.jsx';
-import SearchBox from './map/SearchBox.jsx';
+import MapToolbar from './map/MapToolbar.jsx';
+import SearchBox, { pushRecent } from './map/SearchBox.jsx';
 import { BaseTiles, BusinessMarkers, RouteLayer, FitResults, CAT_STYLE } from './map/MapLayers.jsx';
 import { MapControls, LayerPicker, RouteCard, NavigationOverlay, PlacePreview } from './map/MapUI.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { toPlace } from '../lib/businessForm.js';
 import { geocodeArea } from '../lib/geocode.js';
 import { parseQuery, searchBusinesses, sortLabel } from '../../../shared/smartSearch.mjs';
-import { indexRoute, progressAt } from '../lib/navigation.js';
+import { indexRoute, progressAt, travelHeading } from '../lib/navigation.js';
 import { fetchRoutes, fmtDistance } from '../lib/routing.js';
 import { fetchFavorites, saveFavorite } from '../lib/businessApi.js';
 import { openStatus, distanceKm } from '../lib/place.js';
@@ -50,11 +51,11 @@ const areaIcon = L.divIcon({
 
 const isDesktop = () => window.matchMedia('(min-width: 768px)').matches;
 
-// panel kiri menutupi ±25rem peta di desktop; geser fokus agar tujuan tidak tertutup
+// Desktop panels occupy their own columns. Only the mobile sheet overlaps the map.
 function MapFocus({ target, route, panelOpen, sheetVh }) {
   const map = useMap();
   useEffect(() => {
-    const left = panelOpen && isDesktop() ? 440 : 40;
+    const left = 40;
     const bottom = panelOpen && !isDesktop() ? Math.round(window.innerHeight * (sheetVh / 100)) + 20 : 40;
     if (route) {
       map.flyToBounds(route.coords, { paddingTopLeft: [left, 90], paddingBottomRight: [70, bottom], duration: 0.6 });
@@ -83,6 +84,18 @@ function MapResize() {
     observer.observe(map.getContainer());
     return () => observer.disconnect();
   }, [map]);
+  return null;
+}
+
+// Keep Leaflet's attribution upright, outside the rotating map surface.
+function MapCredits({ host }) {
+  const map = useMap();
+  useEffect(() => {
+    const node = map.attributionControl.getContainer();
+    const parent = node.parentNode;
+    host.current.appendChild(node);
+    return () => { parent.appendChild(node); };
+  }, [map, host]);
   return null;
 }
 
@@ -130,20 +143,21 @@ function BusinessListItem({ biz, active, distance, why, rank, onClick, onRoute, 
       onFocus={() => onHover(biz.id)}
       onBlur={() => onHover(null)}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } }}
-      className={`w-full text-left px-4 py-3.5 border-b border-blue-200 transition-colors cursor-pointer ${active ? 'bg-blue-100' : 'bg-white hover:bg-blue-50'}`}
+      className={`w-full text-left px-5 py-4 border-b border-slate-200 transition-colors cursor-pointer ${active ? 'bg-slate-100' : 'bg-white hover:bg-slate-50'}`}
     >
       <div className="flex gap-3">
         <div className="min-w-0 flex-1">
-          <p className="font-heading font-bold text-[15px] text-navy-800 truncate">
+          <p className="font-semibold text-base text-slate-900 leading-tight">
             {rank != null && <span className="text-navy-500 font-semibold mr-1">{rank}.</span>}{biz.name}
           </p>
+          {biz.price_range?.min != null && <p className="text-[13px] text-slate-600 mt-1">Mulai Rp{Number(biz.price_range.min).toLocaleString('id-ID')}</p>}
           {biz.rating != null && (
             <p className="text-xs text-navy-500 flex items-center gap-1 mt-0.5">
               <span className="text-navy-800">{Number(biz.rating).toFixed(1).replace('.', ',')}</span>
               <Stars value={biz.rating} /> ({biz.reviews ?? 0})
             </p>
           )}
-          <p className="text-xs text-navy-500 mt-0.5 truncate">
+          <p className="text-[13px] text-slate-600 mt-1 line-clamp-2">
             {biz.subcategory ?? cat.label}{distance != null ? ` · ${fmtDistance(distance)}` : ''}{biz.address ? ` · ${biz.address.split(',')[0]}` : ''}
           </p>
           {st && (
@@ -160,13 +174,15 @@ function BusinessListItem({ biz, active, distance, why, rank, onClick, onRoute, 
           )}
         </div>
         {(biz.photo || biz.photo_url) && (
-          <img src={biz.photo ?? biz.photo_url} alt="" className="w-20 h-20 rounded-lg object-cover shrink-0" loading="lazy" />
+          <img src={biz.photo ?? biz.photo_url} alt="" className="size-20 md:size-[86px] rounded-xl object-cover shrink-0 bg-slate-100" loading="lazy" />
         )}
       </div>
+      {biz.description && <p className="text-[13px] text-slate-600 mt-2 line-clamp-2">{biz.description}</p>}
       <button
         type="button"
+        onKeyDown={e => e.stopPropagation()}
         onClick={(e) => { e.stopPropagation(); onRoute(biz); }}
-        className="mt-2.5 inline-flex items-center gap-1.5 border border-blue-300 hover:bg-blue-100 text-info text-xs font-bold px-3 py-1.5 rounded-full transition-colors"
+        className="mt-3 w-full inline-flex justify-center items-center gap-2 bg-cyan-100 hover:bg-cyan-200 text-teal-800 text-[13px] font-semibold px-3 py-2 rounded-full transition-colors"
       >
         <Navigation size={12} /> Petunjuk Arah
       </button>
@@ -179,6 +195,12 @@ export default function ExploreMap({ query, sharedId, setParams }) {
   const active = Boolean(query || sharedId);
   const [businesses, setBusinesses] = useState([]);
   const [businessLoading, setBusinessLoading] = useState(active);
+  const [price, setPrice] = useState(0);
+  const [rating, setRating] = useState(0);
+  const [bounds, setBounds] = useState(null);
+  const [autoArea, setAutoArea] = useState(false);
+  const [moved, setMoved] = useState(false);
+  const mapRef = useRef(null);
   const [filter, setFilter] = useState('semua');
   const [onlyOpen, setOnlyOpen] = useState(false);
   const [onlyPromo, setOnlyPromo] = useState(false);
@@ -212,6 +234,8 @@ export default function ExploreMap({ query, sharedId, setParams }) {
   const [progress, setProgress] = useState(null);
   const [tracking, setTracking] = useState(false);
   const [heading, setHeading] = useState(null);
+  const movement = useRef({ anchor: null, angle: null });
+  const credits = useRef(null);
   const positionIcon = useMemo(() => {
     if (!(navigating || tracking) || !Number.isFinite(heading)) return userIcon;
     return L.divIcon({
@@ -237,42 +261,58 @@ export default function ExploreMap({ query, sharedId, setParams }) {
     setTimeout(() => setNotice(null), 3500);
   };
 
-  const locate = useCallback((fly = false) => {
+  // A late location fix must not override a search, a shared place or live navigation.
+  const locationRequest = useRef(0);
+  const initialCenter = useRef(!active);
+  const locate = useCallback((fly = false, initial = false) => {
+    const request = ++locationRequest.current;
     if (!navigator.geolocation) {
-      if (fly) flash('Browser ini tidak mendukung lokasi. Ketik area secara manual di kolom pencarian.');
+      if (fly || (initial && initialCenter.current)) flash('Browser ini tidak mendukung lokasi. Ketik area secara manual di kolom pencarian.');
       return;
     }
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (p) => {
+        if (request !== locationRequest.current) return;
         const pos = [p.coords.latitude, p.coords.longitude];
         setUserPos(pos);
         setHasPreciseLocation(true);
         setLocating(false);
-        if (fly) setFlyPoint({ pos, zoom: 16 });
+        if (fly || (initial && initialCenter.current)) setFlyPoint({ pos, zoom: 16 });
       },
       (err) => {
+        if (request !== locationRequest.current) return;
         setHasPreciseLocation(false);
         setLocating(false);
-        if (fly) {
+        if (fly || (initial && initialCenter.current)) {
           flash(err.code === 1 ? 'Izin lokasi ditolak. Aktifkan di pengaturan browser, atau ketik area secara manual.' : 'Lokasi belum bisa dideteksi. Coba lagi di area terbuka.');
           setFitTrigger(n => n + 1);
         }
       },
-      { timeout: 8000, enableHighAccuracy: true }
+      { timeout: 12000, enableHighAccuracy: true, maximumAge: 0 }
     );
   }, []);
 
-  // Only submitted searches and shared places request the catalog and location.
-  useEffect(() => { if (active) locate(false); }, [active, locate]);
+  useEffect(() => {
+    if (active) initialCenter.current = false;
+  }, [active]);
+
+  useEffect(() => {
+    // Defer one tick so StrictMode's trial mount never starts a second request.
+    const timer = setTimeout(() => locate(false, true), 0);
+    return () => {
+      clearTimeout(timer);
+      locationRequest.current++;
+    };
+  }, [locate]);
 
   useEffect(() => {
     setFavoritePlaces([]);
-    if (!active || !user) return;
+    if (!user) return;
     const controller = new AbortController();
     fetchFavorites(controller.signal).then(setFavoritePlaces).catch(() => {});
     return () => controller.abort();
-  }, [user, active]);
+  }, [user]);
 
   useEffect(() => {
     if (!active) {
@@ -322,6 +362,7 @@ export default function ExploreMap({ query, sharedId, setParams }) {
   };
 
   const select = (biz, { directions = false } = {}) => {
+    if (route && route.bizId !== biz?.id) clearRoute();
     setTracking(false);
     setDraft(null);
     setDirIntent(directions);
@@ -332,7 +373,7 @@ export default function ExploreMap({ query, sharedId, setParams }) {
   };
 
   const closeDetail = (nextQuery) => {
-    if (!query) clearRoute();
+    clearRoute();
     setDraft(null);
     setSelected(null);
     setDirIntent(false);
@@ -381,6 +422,8 @@ export default function ExploreMap({ query, sharedId, setParams }) {
     routeCtrl.current?.abort();
     const ctrl = new AbortController();
     routeCtrl.current = ctrl;
+    locationRequest.current++;
+    setLocating(false);
     setRouting(true);
     setRoute(null);
     setRouteError(null);
@@ -434,6 +477,7 @@ export default function ExploreMap({ query, sharedId, setParams }) {
     if (!route || routing) return;
     setProgress(null);
     setNavMessage('Mencari sinyal GPS…');
+    movement.current = { anchor: userPos, angle: null };
     setHeading(null);
     lastReroute.current = 0;
     resumeFollow();
@@ -463,10 +507,12 @@ export default function ExploreMap({ query, sharedId, setParams }) {
       flash('Browser ini tidak mendukung GPS.');
       return;
     }
+    locationRequest.current++;
+    setLocating(false);
     const index = navigating ? indexRoute(route) : null;
     let previous = null, misses = 0, pending = null, stale, stopped = false;
     const watch = navigator.geolocation.watchPosition(async fix => {
-      if (stopped) return;
+      if (stopped || fix.timestamp < movement.current.timestamp) return;
       clearTimeout(stale);
       if (navigating) stale = setTimeout(() => setNavMessage('Menunggu pembaruan GPS…'), 15000);
       const { latitude, longitude, accuracy } = fix.coords;
@@ -478,7 +524,9 @@ export default function ExploreMap({ query, sharedId, setParams }) {
       const pos = [latitude, longitude];
       setUserPos(pos);
       setHasPreciseLocation(true);
-      setHeading(fix.coords.heading);
+      movement.current = travelHeading(movement.current.anchor, fix, movement.current.angle);
+      movement.current.timestamp = fix.timestamp;
+      setHeading(movement.current.angle);
       if (!navigating) return;
       const current = progressAt(route, index, pos, previous, accuracy);
       setProgress(current);
@@ -588,9 +636,12 @@ export default function ExploreMap({ query, sharedId, setParams }) {
   // The public catalog already includes all approved places. Search that same
   // snapshot so a distant result never disappears behind the nearby API radius.
   const visible = useMemo(() => {
-    if (!q && !nearbyOf) return [];
+    if (!q && !nearbyOf) return selected ? [{ biz: selected, dist: distanceKm(anchor, [selected.latitude, selected.longitude]) }] : [];
     const pool = onlyFav ? favoritePlaces : businesses;
     const base = pool.filter((b) => {
+      if (price && !(b.price_range?.min != null && Number(b.price_range.min) <= price)) return false;
+      if (rating && !(Number(b.rating) >= rating)) return false;
+      if (bounds && !bounds.contains([b.latitude, b.longitude])) return false;
       if (filter !== 'semua' && b.category !== filter) return false;
       if (onlyOpen && !openStatus(b.open_hours, b.is_open)?.open) return false;
       if (onlyPromo && !b.promo) return false;
@@ -601,15 +652,21 @@ export default function ExploreMap({ query, sharedId, setParams }) {
     return base
       .map((b) => ({ biz: b, dist: distanceKm(anchor, [b.latitude, b.longitude]) }))
       .sort((a, b) => a.dist - b.dist);
-  }, [businesses, q, parsed, filter, onlyOpen, onlyPromo, onlyFav, favorites, nearbyOf, anchor, favoritePlaces]);
+  }, [businesses, selected, q, parsed, price, rating, bounds, filter, onlyOpen, onlyPromo, onlyFav, favorites, nearbyOf, anchor, favoritePlaces]);
 
   const resultPoints = useMemo(() => visible.map((v) => [v.biz.latitude, v.biz.longitude]), [visible]);
 
-  const fitKey = JSON.stringify([fitTrigger, q, filter, onlyOpen, onlyPromo, onlyFav]);
+  const fitKey = JSON.stringify([fitTrigger, q, price, rating, filter, onlyOpen, onlyPromo, onlyFav]);
   const searchLoading = businessLoading && Boolean(q);
 
   const submitSearch = (text) => {
+    initialCenter.current = false;
+    setRating(0);
+    setPrice(0);
+    setBounds(null);
+    setMoved(false);
     const term = text.trim();
+    if (term) pushRecent(term);
     setDraft(null);
     setTracking(false);
     setNearbyOf(null);
@@ -648,23 +705,52 @@ export default function ExploreMap({ query, sharedId, setParams }) {
     if (!isDesktop()) setMobileListOpen(true);
   };
 
+  const quick = [['Kuliner',Utensils],['Kopi',Coffee],['Toko',ShoppingBag],['Jasa',Wrench],['Jajanan',CakeSlice],['Laundry',Shirt],['Pangkas rambut',Scissors]];
+  const icons = { semua: SlidersHorizontal, kuliner: Utensils, toko: ShoppingBag, jasa: Wrench, open: Clock3, promo: Tag, fav: Bookmark };
   const chips = [
-    { key: 'semua', label: 'Semua', active: filter === 'semua' && !onlyOpen && !onlyPromo && !onlyFav, onClick: () => { setFilter('semua'); setOnlyOpen(false); setOnlyPromo(false); setOnlyFav(false); } },
+    { key: 'semua', label: 'Semua', active: filter === 'semua' && !price && !rating && !bounds && !onlyOpen && !onlyPromo && !onlyFav, onClick: () => { setPrice(0); setRating(0); setBounds(null); setFilter('semua'); setOnlyOpen(false); setOnlyPromo(false); setOnlyFav(false); } },
     ...Object.values(CATEGORIES).map((c) => ({ key: c.key, label: c.label, active: filter === c.key, onClick: () => setFilter((f) => (f === c.key ? 'semua' : c.key)) })),
     { key: 'open', label: 'Buka sekarang', active: onlyOpen, onClick: () => setOnlyOpen((v) => !v) },
     { key: 'promo', label: 'Promo', active: onlyPromo, onClick: () => setOnlyPromo((v) => !v) },
     ...(user ? [{ key: 'fav', label: 'Favoritku', active: onlyFav, onClick: () => setOnlyFav((v) => !v) }] : []),
   ];
 
-  const chipCls = (active) => `shrink-0 h-9 px-4 rounded-full text-[13px] font-medium ring-1 transition-colors ${
-    active ? 'bg-navy-800 text-white ring-navy-800' : 'bg-white/95 text-navy-700 ring-navy-900/10 shadow-sm hover:bg-white hover:ring-navy-900/25'
-  }`;
+  const chipCls = enabled => `shrink-0 inline-flex items-center gap-1.5 h-9 px-3 text-[13px] font-semibold shadow-[0_1px_5px_#12273c40] transition-colors ${active ? 'rounded-lg' : 'rounded-full'} ${enabled ? 'bg-[#007c83] text-white' : 'bg-white hover:bg-slate-100 text-slate-800'}`;
+
+  const searchArea = () => {
+    if (selected) closeDetail();
+    setBounds(mapRef.current.getBounds());
+    setMoved(false);
+  };
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !active || navigating) return;
+    const dragged = () => {
+      if (autoArea) setBounds(map.getBounds());
+      else setMoved(true);
+    };
+    map.on('dragend', dragged);
+    return () => { map.off('dragend', dragged); };
+  }, [active, autoArea, navigating]);
+
+  const shareResults = async () => {
+    const url = new URL(window.location.href);
+    if (query) url.searchParams.delete('usaha');
+    try {
+      if (navigator.share) await navigator.share({ title: 'PesanLokal', url: url.href });
+      else { await navigator.clipboard.writeText(url.href); flash('Tautan pencarian disalin'); }
+    } catch (err) {
+      if (err.name !== 'AbortError') flash('Salin tautan dari bilah alamat browser.');
+    }
+  };
 
   const resetFilters = () => submitSearch('');
 
   const resultList = (onPick) => (
     <>
       {!nearbyOf && (
+        <details className="text-xs text-slate-600" open={Boolean(areaState.error)}>
+          <summary className="cursor-pointer px-6 pb-2 hover:text-teal-700">Urut {sortedBy} · Atur lokasi</summary>
         <SmartSearchHints
           search={search}
           parsed={parsed}
@@ -677,6 +763,7 @@ export default function ExploreMap({ query, sharedId, setParams }) {
           onArea={applyManualArea}
           onClearArea={() => { setArea(null); setAreaState({}); }}
         />
+        </details>
       )}
       {nearbyOf && (
         <div className="flex items-center gap-2 px-4 py-2.5 bg-blue-100 border-b border-blue-200 text-sm">
@@ -762,6 +849,7 @@ export default function ExploreMap({ query, sharedId, setParams }) {
     </>
   );
 
+  const headingUp = navigating && following;
   const panelOpen = Boolean(selected) && !collapsed && !navigating;
   const sheetVh = panelView === 'directions' ? 50 : 72;
   const gmapsUrl = route ? `https://www.google.com/maps/dir/?api=1&origin=${userPos[0]},${userPos[1]}&destination=${route.dest[0]},${route.dest[1]}&travelmode=${googleTravelMode(route.mode)}` : '#';
@@ -770,7 +858,7 @@ export default function ExploreMap({ query, sharedId, setParams }) {
 
   const searchBox = (variant) => (
     <SearchBox
-      value={draft ?? (selected?.name || search)}
+      value={draft ?? (variant === 'panel' && search ? search : selected?.name || search)}
       onChange={setDraft}
       onBack={selected ? () => closeDetail() : preview ? () => setPreview(null) : active ? resetFilters : undefined}
       onSubmit={submitSearch}
@@ -784,28 +872,35 @@ export default function ExploreMap({ query, sharedId, setParams }) {
 
   return (
     <div className="relative h-dvh w-full font-body flex overflow-hidden">
-      {!navigating && active && !collapsed && (
-        <div className="hidden md:block absolute top-4 right-4 z-[1100]"><ProfileMenu /></div>
+      {!navigating && <>
+        <ExploreRail user={user} favorites={favoritePlaces} onSearch={submitSearch} onPlace={pickPlace} />
+        <div className="hidden md:block absolute top-3 right-4 z-[1200]">
+          {user ? <ProfileMenu /> : <Link to="/login" aria-label="Masuk" title="Masuk" className="grid place-items-center size-10 rounded-full bg-white text-[#007c83] shadow-md ring-2 ring-[#007c83]"><UserRound size={21}/></Link>}
+        </div>
+      </>}
+
+      {active && !collapsed && !navigating && (
+        <aside aria-label="Hasil pencarian" className={`hidden ${selected ? 'min-[1180px]:flex' : 'md:flex'} flex-col shrink-0 bg-white border-r border-slate-200 z-[1050] w-[min(26rem,36vw)] min-w-[320px] shadow-sm`}>
+          <header className="shrink-0 px-3 pt-3">
+            {searchBox('panel')}
+            <div className="flex items-center justify-between px-3 pt-5 pb-2">
+              <h1 className="text-xl font-medium text-slate-900">Hasil <span className="text-sm text-slate-500" aria-live="polite">{businessLoading ? '…' : visible.length}</span></h1>
+              <button className="inline-flex items-center gap-2 text-[#007c83] text-sm font-semibold" onClick={shareResults}><Share2 size={16}/>Bagikan</button>
+            </div>
+          </header>
+          <div key={query} className="flex-1 overflow-y-auto overscroll-contain">
+            {resultList((b, dir) => select(b, { directions: dir }))}
+          </div>
+          <label className="flex items-center gap-3 border-t border-slate-200 px-5 py-3 text-sm text-slate-700">
+            <input type="checkbox" className="size-4 accent-[#007c83]" checked={autoArea} onChange={e => {
+              setAutoArea(e.target.checked);
+              if (e.target.checked) searchArea();
+              else setBounds(null);
+            }} />Perbarui hasil saat peta digeser
+          </label>
+        </aside>
       )}
 
-      {/* ── Kolom kiri desktop: header & pencarian tetap di tempat, hanya daftar yang bergulir ── */}
-      {active && <aside inert={collapsed} className={`hidden md:flex flex-col shrink-0 bg-white border-r border-blue-200 z-[1050] transition-[width] duration-200 overflow-hidden ${collapsed ? 'w-0 border-r-0' : 'w-[25rem]'}`}>
-        <header className="shrink-0 w-[25rem] px-4 pt-4 pb-4">
-          <div className="flex items-center h-10 -ml-2">
-            <BackButton label="" variant="ghost" className="!min-h-0 h-9 w-9 !px-0 justify-center" />
-            <Link to="/" className="ml-1 font-heading font-extrabold text-[17px] tracking-tight text-navy-800 hover:text-navy-600 transition-colors"><BrandLogo className="w-32" /></Link>
-            <span className="mx-2 text-blue-300" aria-hidden="true">/</span>
-            <h1 className="text-sm text-navy-500">Explore Map</h1>
-          </div>
-          <div className="mt-3">{searchBox('panel')}</div>
-          <p className="text-xs text-navy-500 mt-3" aria-live="polite">{resultCount}</p>
-        </header>
-        <div className="flex-1 overflow-y-auto border-t border-blue-100 w-[25rem]">
-          {resultList((b, dir) => select(b, { directions: dir }))}
-        </div>
-      </aside>}
-
-      {/* ── Panel detail: kiri penuh di desktop, bottom sheet di HP ── */}
       <AnimatePresence>
         {selected && !navigating && (
           <motion.div
@@ -816,17 +911,16 @@ export default function ExploreMap({ query, sharedId, setParams }) {
             transition={{ duration: 0.15 }}
             style={{ '--sheet-h': `min(${sheetVh}dvh, calc(100dvh - 5rem - env(safe-area-inset-top)))` }}
             className={`absolute z-[1150] inset-x-0 bottom-0 h-[var(--sheet-h)] rounded-t-3xl overflow-hidden shadow-2xl shadow-navy-900/30 border-t border-blue-200 transition-[height] duration-300
-              md:inset-x-auto md:left-0 md:top-0 md:h-auto md:w-[25rem] md:rounded-none md:border-t-0 md:border-r md:shadow-xl md:transition-transform md:duration-200
-              ${collapsed ? 'md:-translate-x-full' : ''}`}
+              md:static md:shrink-0 md:h-auto md:w-[min(25rem,42vw)] md:rounded-3xl md:m-2 md:border md:border-slate-200 md:shadow-md
+              ${collapsed ? 'md:hidden' : ''}`}
           >
             <div className="md:hidden absolute top-2 left-1/2 -translate-x-1/2 z-20 w-10 h-1.5 rounded-full bg-white/80 shadow" aria-hidden="true" />
             <BusinessDetailPanel
+              key={selected.id}
               biz={selected}
               category={catOf(selected.category)}
               userPos={userPos}
               hasPreciseLocation={hasPreciseLocation}
-              search={search}
-              onSearch={setDraft}
               route={route}
               routing={routing}
               routeError={routeError}
@@ -854,32 +948,44 @@ export default function ExploreMap({ query, sharedId, setParams }) {
         )}
       </AnimatePresence>
 
-      {/* tombol ciutkan panel ala Google Maps */}
-      {active && !navigating && (
-        <button
-          type="button"
-          onClick={() => setCollapsed((v) => !v)}
-          className={`hidden md:flex absolute top-1/2 -translate-y-1/2 z-[1160] w-6 h-12 items-center justify-center bg-white border border-l-0 border-blue-200 rounded-r-lg shadow-md text-navy-600 hover:bg-blue-50 transition-[left] duration-200 ${collapsed ? 'left-0' : 'left-[25rem]'}`}
-          aria-label={collapsed ? 'Tampilkan panel samping' : 'Ciutkan panel samping'}
-          title={collapsed ? 'Tampilkan panel samping' : 'Ciutkan panel samping'}
-        >
-          {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
-        </button>
-      )}
-
-      {/* ── Peta ── */}
       <div className="relative flex-1 min-w-0">
+        {active && !navigating && (
+          <button type="button" onClick={() => setCollapsed(v => !v)}
+            className="hidden md:flex absolute left-0 top-1/2 -translate-y-1/2 z-[1160] w-6 h-12 items-center justify-center bg-white rounded-r-lg shadow-md text-slate-700 hover:bg-blue-50"
+            aria-label={collapsed ? 'Tampilkan panel samping' : 'Ciutkan panel samping'}>
+            {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+          </button>
+        )}
         {!navigating && (
-          <div className={`absolute inset-x-3 top-[calc(0.75rem+env(safe-area-inset-top))] z-[1190] md:inset-x-auto md:left-5 md:top-5 md:w-[25rem] ${active && !collapsed ? 'md:hidden' : ''}`}>
+          <div className={`absolute inset-x-3 top-[calc(0.75rem+env(safe-area-inset-top))] z-[1190] md:inset-x-auto md:left-4 md:top-4 md:w-[24rem] ${active && !collapsed ? 'md:hidden' : ''}`}>
             {searchBox('floating')}
           </div>
         )}
-        {active && !selected && !navigating && !preview && (
-          <div className={`absolute inset-x-3 top-[calc(4.5rem+env(safe-area-inset-top))] z-[1060] flex gap-2 overflow-x-auto no-scrollbar pb-2 md:left-10 md:right-24 ${collapsed ? 'md:top-24' : 'md:top-4'}`} role="toolbar" aria-label="Filter peta">
-            {chips.map(c => (
-              <button key={c.key} type="button" onClick={c.onClick} aria-pressed={c.active} className={chipCls(c.active)}>{c.label}</button>
-            ))}
-          </div>
+        {!navigating && !preview && (
+          <MapToolbar key={active ? "filters" : "categories"} className={`absolute inset-x-3 top-[calc(4.5rem+env(safe-area-inset-top))] z-[1060] md:right-20 md:top-4 ${!active || selected ? 'hidden md:block' : 'block'} ${!active || collapsed ? 'md:left-[26rem] max-[990px]:md:top-[4.75rem] max-[990px]:md:left-3' : 'md:left-3'}`}>
+            {!active ? quick.map(([name, Icon]) => (
+              <button key={name} className={chipCls(false)} onClick={() => submitSearch(name)}><Icon size={15}/>{name}</button>
+            )) : <>
+              {[[price,setPrice,Banknote,'Harga',[[25000,'≤ Rp25 rb'],[50000,'≤ Rp50 rb'],[100000,'≤ Rp100 rb']]], [rating,setRating,Star,'Rating',[[3,'3+'],[4,'4+'],[4.5,'4,5+']]]].map(([value,setValue,Icon,label,options]) => (
+                <label key={label} className={chipCls(value > 0)}>
+                  <Icon size={15}/><select className="cursor-pointer appearance-none bg-transparent outline-offset-2 field-sizing-content" value={value} aria-label={label}
+                    onChange={e => { if (selected) closeDetail(); setValue(Number(e.target.value)); }}>
+                    <option className="text-slate-900 bg-white" value="0">{label}</option>
+                    {options.map(([key,text]) => <option className="text-slate-900 bg-white" key={key} value={key}>{text}</option>)}
+                  </select><ChevronDown size={13}/>
+                </label>
+              ))}
+              {chips.map(c => {
+                const Icon = icons[c.key];
+                return <button key={c.key} type="button" onClick={() => { if (selected) closeDetail(); c.onClick(); }} aria-pressed={c.active} className={chipCls(c.active)}><Icon size={15}/>{c.label}</button>;
+              })}
+            </>}
+          </MapToolbar>
+        )}
+        {active && !collapsed && !navigating && !preview && !autoArea && (moved || bounds) && (
+          <button onClick={moved ? searchArea : () => setBounds(null)} className="hidden md:flex absolute z-[1050] top-20 left-1/2 -translate-x-1/2 bg-white shadow-md rounded-full px-4 py-2 text-sm items-center gap-2 whitespace-nowrap">
+            {moved ? <><Search size={15}/>Telusuri area ini</> : <><X size={15}/>Hapus batas area</>}
+          </button>
         )}
 
         {active && businessLoading && !q && (
@@ -893,49 +999,64 @@ export default function ExploreMap({ query, sharedId, setParams }) {
             </div>
           </div>
         )}
-        <MapContainer center={DEFAULT_CENTER} zoom={15} zoomControl={false} className="h-full w-full" zoomSnap={0.5} wheelPxPerZoomLevel={90}>
-          <MapResize />
-          <BaseTiles layer={layer} />
-          <BusinessMarkers
-            items={navigating ? [] : visible}
-            context={[]}
-            selectedId={selected?.id ?? preview?.id}
-            hoveredId={hoveredId}
-            favorites={favorites}
-            onSelect={onMarker}
-            onHover={setHoveredId}
-          />
-          {!navigating && selected && !visible.some((v) => v.biz.id === selected.id) && (
-            <BusinessMarkers items={[{ biz: selected }]} context={[]} selectedId={selected.id} hoveredId={null} favorites={favorites} onSelect={() => {}} onHover={() => {}} />
-          )}
-          {(navigating || tracking) && <FollowPosition position={following && hasPreciseLocation ? userPos : null} onPause={pauseFollow} />}
-          <RouteLayer route={route} navigating={navigating} progress={progress} origin={route?.origin ?? userPos} onPickAlt={pickAlt} focusStep={navigating ? navStep : focusStep} onStep={(i) => (navigating ? goStep(i) : setFocusStep(i))} />
-          {area && <Marker position={area.pos} icon={areaIcon} interactive={false} zIndexOffset={-550} title={`Titik acuan: ${area.label}`} />}
-          {hasPreciseLocation && <Marker position={userPos} icon={positionIcon} title="Lokasi kamu" interactive={false} zIndexOffset={navigating || tracking ? 1500 : -600} />}
-          {!navigating && <MapFocus target={selected ?? preview} route={route?.bizId === selected?.id ? route : null} panelOpen={panelOpen || Boolean(preview)} sheetVh={preview ? 36 : sheetVh} />}
-          <FlyToPoint point={flyPoint} />
-          <FitResults
-            trigger={sharedId || selected || navigating || nearbyOf || businessLoading ? null : fitKey}
-            points={area ? [...resultPoints, area.pos] : resultPoints}
-            padding={{ paddingTopLeft: [isDesktop() && !collapsed ? 40 : 30, isDesktop() ? 80 : 170], paddingBottomRight: [70, 60] }}
-          />
-          <ScaleControl position="bottomright" imperial={false} />
-          {!navigating && !preview && (!panelOpen || isDesktop()) && (
-            <MapControls
-              onLocate={() => {
-                setFollowing(true);
-                setFlyPoint(null);
-                setTracking(on => !on);
-              }}
-              locating={locating}
-              following={tracking}
-              canFit={visible.length > 0 && !selected && !nearbyOf}
-              onFitResults={() => setFitTrigger((n) => n + 1)}
-            />
-          )}
-        </MapContainer>
+        <div className="absolute inset-0 overflow-hidden">
+          {/* A square as wide as the viewport diagonal covers the corners at every bearing. */}
+          <div className={headingUp
+            ? 'absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 [--side:142vmax] supports-[width:hypot(3px,4px)]:[--side:hypot(100dvw,100dvh)] motion-safe:transition-transform motion-safe:duration-300'
+            : 'absolute inset-0'}
+            style={headingUp ? {
+              width: 'var(--side)', height: 'var(--side)',
+              transform: `rotate(${-(heading ?? 0)}deg)`,
+            } : undefined}>
+            <MapContainer ref={mapRef} center={DEFAULT_CENTER} zoom={15} zoomControl={false} className="h-full w-full" zoomSnap={0.5} wheelPxPerZoomLevel={90}>
+              <MapResize />
+              {headingUp && <MapCredits host={credits} />}
+              <BaseTiles layer={layer} />
+              <BusinessMarkers
+                items={navigating ? [] : visible}
+                context={[]}
+                selectedId={selected?.id ?? preview?.id}
+                hoveredId={hoveredId}
+                favorites={favorites}
+                onSelect={onMarker}
+                onHover={setHoveredId}
+              />
+              {!navigating && selected && !visible.some((v) => v.biz.id === selected.id) && (
+                <BusinessMarkers items={[{ biz: selected }]} context={[]} selectedId={selected.id} hoveredId={null} favorites={favorites} onSelect={() => {}} onHover={() => {}} />
+              )}
+              {(navigating || tracking) && <FollowPosition position={following && hasPreciseLocation ? userPos : null} onPause={pauseFollow} />}
+              <RouteLayer route={route} navigating={navigating} progress={progress} origin={route?.origin ?? userPos} onPickAlt={pickAlt} focusStep={navigating ? navStep : focusStep} onStep={(i) => (navigating ? goStep(i) : setFocusStep(i))} />
+              {area && <Marker position={area.pos} icon={areaIcon} interactive={false} zIndexOffset={-550} title={`Titik acuan: ${area.label}`} />}
+              {hasPreciseLocation && <Marker position={userPos} icon={positionIcon} title="Lokasi kamu" interactive={false} zIndexOffset={navigating || tracking ? 1500 : -600} />}
+              {!navigating && <MapFocus target={selected ?? preview} route={route?.bizId === selected?.id ? route : null} panelOpen={panelOpen || Boolean(preview)} sheetVh={preview ? 36 : sheetVh} />}
+              <FlyToPoint point={flyPoint} />
+              <FitResults
+                trigger={bounds || sharedId || selected || navigating || nearbyOf || businessLoading ? null : fitKey}
+                points={area ? [...resultPoints, area.pos] : resultPoints}
+                padding={{ paddingTopLeft: [isDesktop() && !collapsed ? 40 : 30, isDesktop() ? 80 : 170], paddingBottomRight: [70, 60] }}
+              />
+              {!navigating && <ScaleControl position="bottomright" imperial={false} />}
+              {!navigating && !preview && (!panelOpen || isDesktop()) && (
+                <MapControls
+                  onLocate={() => {
+                    setFollowing(true);
+                    setFlyPoint(null);
+                    movement.current = { anchor: null, angle: null };
+                    setHeading(null);
+                    setTracking(on => !on);
+                  }}
+                  locating={locating}
+                  following={tracking}
+                  canFit={visible.length > 0 && !selected && !nearbyOf}
+                  onFitResults={() => { setBounds(null); setMoved(false); setFitTrigger(n => n + 1); }}
+                />
+              )}
+            </MapContainer>
+          </div>
+          <div ref={credits} className="absolute bottom-0 right-0 z-[1000] bg-white/90 text-[10px] text-navy-800" />
+        </div>
 
-        {active && !preview && !selected && !navigating && <LayerPicker layer={layer} onChange={setLayer} />}
+        {!preview && !navigating && <div className={active && !selected ? 'block' : 'hidden md:block'}><LayerPicker layer={layer} onChange={setLayer} /></div>}
 
         {active && !preview && !selected && !navigating && (
           <button
@@ -973,13 +1094,6 @@ export default function ExploreMap({ query, sharedId, setParams }) {
             />
           )}
         </AnimatePresence>
-
-        {active && !hasPreciseLocation && !navigating && (
-          <div className="hidden md:flex absolute top-16 right-4 z-[1060] max-w-[16rem] items-start gap-2 bg-white rounded-xl shadow-lg shadow-navy-900/15 px-3 py-2.5 text-xs text-navy-700">
-            <LocateFixed size={14} className="text-yellow-600 shrink-0 mt-0.5" />
-            <span>Lokasi belum diizinkan — jarak memakai titik perkiraan. Aktifkan GPS untuk rute. <button type="button" onClick={() => locate(true)} className="font-bold text-info hover:underline">Izinkan</button> atau ketik area di pencarian.</span>
-          </div>
-        )}
 
         <AnimatePresence>
           {notice && (

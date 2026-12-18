@@ -52,3 +52,25 @@ export function progressAt(route, index, pos, previous = null, accuracy = 0) {
     min: arrived ? 0 : Math.max(1, Math.round(route.min * fraction)),
   };
 }
+
+// Keep angles continuous across north so a 359° → 1° turn only moves 2°.
+export function travelHeading(anchor, fix, previous) {
+  const { latitude, longitude, heading, speed, accuracy } = fix.coords;
+  const point = [latitude, longitude];
+  const moved = anchor ? meters(anchor, point) : 0;
+  const reliable = moved >= Math.max(4, accuracy * 0.75);
+  let bearing;
+  if (speed !== 0 && Number.isFinite(heading) && heading >= 0 && heading < 360) {
+    bearing = heading;
+  } else if (reliable && speed !== 0) {
+    const east = (longitude - anchor[1]) * Math.cos(latitude * Math.PI / 180);
+    bearing = Math.atan2(east, latitude - anchor[0]) * 180 / Math.PI;
+  }
+  if (bearing == null) return { anchor: !anchor || speed === 0 ? point : anchor, angle: previous };
+  const delta = ((bearing - (previous ?? 0) + 540) % 360 + 360) % 360 - 180;
+  return {
+    anchor: !anchor || reliable ? point : anchor,
+    angle: previous != null && Math.abs(delta) < 3
+      ? previous : (previous ?? 0) + delta,
+  };
+}

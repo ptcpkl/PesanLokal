@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { indexRoute, progressAt } from '../src/lib/navigation.js';
+import { indexRoute, progressAt, travelHeading } from '../src/lib/navigation.js';
 
 const route = {
   coords: [[0, 0], [0, .005], [.005, .005], [.005, .01]],
@@ -48,4 +48,21 @@ test('sampai dekat pin dengan GPS akurat mengakhiri hitung mundur', () => {
 test('segmen dengan dua titik identik tidak menghasilkan NaN', () => {
   const same = { ...route, coords: [route.dest, route.dest] };
   assert.equal(progressAt(same, indexRoute(same), route.dest).offset, 0);
+});
+
+test('heading follows the shortest turn and ignores stationary GPS noise', () => {
+  const fix = (heading, speed = 1) => ({ coords: { latitude: 0, longitude: 0, accuracy: 5, heading, speed } });
+  assert.equal(travelHeading(null, fix(1), 357).angle, 361);
+  assert.equal(travelHeading(null, fix(358), 2).angle, -2);
+  assert.equal(travelHeading(null, fix(177, 0), 90).angle, 90);
+  assert.equal(travelHeading(null, fix(91), 90).angle, 90);
+});
+
+test('without a course sensor, accumulate movement and reject small fixes', () => {
+  const move = (longitude, accuracy = 5) => ({ coords: { latitude: 0, longitude, accuracy, heading: null } });
+  const start = travelHeading(null, move(0), null);
+  const noise = travelHeading(start.anchor, move(.00001), start.angle);
+  assert.equal(noise.angle, null);
+  assert.equal(travelHeading(noise.anchor, move(.0001), null).angle, 90);
+  assert.equal(travelHeading(noise.anchor, move(.0001, 50), null).angle, null);
 });
